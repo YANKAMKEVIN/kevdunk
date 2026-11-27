@@ -1,0 +1,76 @@
+import '@fontsource/bebas-neue/400.css';
+import '@fontsource/barlow/400.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/barlow/700.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/800.css';
+import './ui/styles.css';
+import { App } from './game/app';
+import type { MatchRunner } from './game/matchRunner';
+import { ContestRunner } from './ui/screens/contest';
+import { showCrew } from './ui/screens/crew';
+import { playTourMatch, showQuick } from './ui/screens/matchday';
+import { registerTitle, showTitle } from './ui/screens/title';
+import { registerTour, showTour } from './ui/screens/tour';
+import { toast } from './ui/dom';
+
+const app = new App(document.getElementById('ui')!);
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+let runner: MatchRunner | null = null;
+let contest: ContestRunner | null = null;
+
+const matchHooks = { canvas, setRunner: (r: MatchRunner | null) => (runner = r) };
+
+function openContest(): void {
+  contest = new ContestRunner(app, canvas, { canvas, done: () => showTitle(app), setContest: (c) => (contest = c) });
+  contest.start();
+}
+
+registerTitle(app, {
+  tour: () => showTour(app),
+  quick: () => showQuick(app, matchHooks),
+  contest: openContest,
+  crew: () => showCrew(app, () => showTitle(app)),
+});
+registerTour(app, { play: (id) => playTourMatch(app, matchHooks, id) });
+app.on('go-crew', () => showCrew(app, () => (document.body.dataset.screen === 'crew' ? showTour(app) : showTitle(app))));
+
+window.addEventListener('pointerdown', () => app.sound.unlock(), { once: true });
+window.addEventListener('keydown', () => app.sound.unlock(), { once: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    runner?.setPaused(true);
+    app.sound.stopMusic();
+    app.persist();
+  }
+});
+
+showTitle(app);
+if (app.bootNotice) toast(app.bootNotice, 'mauvaise');
+document.getElementById('loader')?.classList.add('done');
+
+/** Accroches pour le parcours automatisé (bot e2e). */
+declare global {
+  interface Window {
+    __kevdunk: unknown;
+  }
+}
+window.__kevdunk = {
+  screen: () => document.body.dataset.screen,
+  tour: () => app.tour,
+  match: () => (runner ? { phase: runner.state.phase, score: runner.state.score, possession: runner.state.possession, controlled: runner.state.controlled, needsClear: runner.state.needsClear, fps: runner.fps } : null),
+  setAuto: (on: boolean, speed = 1) => {
+    if (runner) {
+      runner.auto = on;
+      runner.timeScale = speed;
+    }
+    if (contest) contest.auto = on;
+  },
+  simulateRest: () => runner?.simulateRest(),
+  contest: () => (contest ? { score: contest.c.score, phase: contest.c.phase, shots: contest.c.shots.length } : null),
+  giveRespect: (n: number) => {
+    app.tour.respect += n;
+    app.persist();
+  },
+  storageKeys: () => Object.keys(localStorage),
+};

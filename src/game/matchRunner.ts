@@ -1,0 +1,258 @@
+import { TUNING } from '../match/constants';
+import { createMatch, simulateToEnd, stepMatch } from '../match/engine';
+import { NO_INPUT, type MatchConfig, type MatchEvent, type MatchState, type MPlayer } from '../match/types';
+import { mountTouchControls, isTouchDevice, type TouchControls } from '../input/touch';
+import { Renderer } from '../render/renderer';
+import type { Venue } from '../tour/crews';
+import { artImage } from '../ui/art';
+import { esc } from '../ui/dom';
+import type { App } from './app';
+
+export interface RunnerHooks {
+  onEnd: (s: MatchState) => void;
+  onQuit: () => void;
+}
+
+/**
+ * Boucle d'un match : pas fixe de 1/60 s, rendu à chaque image, sons et
+ * effets pilotés par les événements du moteur, HUD et pause en DOM.
+ */
+export class MatchRunner {
+  readonly state: MatchState;
+  readonly renderer: Renderer;
+  auto = false;
+  timeScale = 1;
+  private paused = false;
+  private raf = 0;
+  private last = 0;
+  private acc = 0;
+  private endT = -1;
+  private hud: HTMLElement;
+  private touch: TouchControls | null = null;
+  private fpsT = 0;
+  private frames = 0;
+  fps = 60;
+  private keyHandler = (e: KeyboardEvent): void => {
+    if (e.code === 'Escape' || e.code === 'KeyP') this.setPaused(!this.paused);
+  };
+
+  constructor(
+    private app: App,
+    canvas: HTMLCanvasElement,
+    cfg: MatchConfig,
+    venue: Venue,
+    private hooks: RunnerHooks,
+  ) {
+    this.state = createMatch(cfg);
+    this.renderer = new Renderer(canvas);
+    const q = app.settings.quality;
+    this.renderer.quality = q === 'basse' || (q === 'auto' && isTouchDevice() && window.devicePixelRatio > 2) ? 'basse' : 'haute';
+    this.renderer.fx.maxParticles = this.renderer.quality === 'basse' ? 160 : 420;
+    this.renderer.setVenue(venue, artImage(venue.id));
+    this.hud = document.createElement('div');
+    this.hud.className = 'hud';
+    this.hud.dataset.testid = 'hud';
+    this.hud.innerHTML = this.hudHtml();
+    app.root.innerHTML = '';
+    app.root.appendChild(this.hud);
+    document.body.dataset.screen = 'match';
+    this.hud.querySelector('[data-testid=pause]')?.addEventListener('click', () => this.setPaused(true));
+    if (isTouchDevice()) {
+      this.touch = mountTouchControls(app.root, app.input, app.settings.leftHanded);
+    }
+    window.addEventListener('keydown', this.keyHandler);
+    app.input.reset();
+    app.sound.stopMusic();
+    app.sound.startCrowd();
+    app.sound.startMusic(true);
+  }
+
+  private hudHtml(): string {
+    const [a, b] = this.state.cfg.teams;
+    return `
+      <div class="hud__board">
+        <div class="hud__team" style="--c:${a.colors.primary}"><span class="hud__name">${esc(a.name)}</span><span class="hud__score" data-testid="score-0">0</span></div>
+        <div class="hud__mid"><span class="hud__target">${this.state.cfg.target} pts</span><span class="hud__clock" data-testid="shot-clock">14</span></div>
+        <div class="hud__team hud__team--r" style="--c:${b.colors.primary}"><span class="hud__score" data-testid="score-1">0</span><span class="hud__name">${esc(b.name)}</span></div>
+      </div>
+      <div class="hud__banner" data-testid="banner"></div>
+      <div class="hud__turbo"><div class="hud__turbo-fill"></div><span>TURBO</span></div>
+      <button class="hud__pause" data-testid="pause" aria-label="Pause">II</button>
+      <div class="hud__rotate">Tournez le téléphone pour un terrain plus grand</div>
+      <div class="hud__help">${isTouchDevice() ? '' : 'ZQSD / flèches : bouger · K/Espace : tir (relâcher dans la zone bleue) / contre · J : passe / vol · Maj : turbo · L : changer · Échap : pause'}</div>
+      <div class="hud__pausebox" data-testid="pausebox" hidden>
+        <h2>Pause</h2>
+        <button class="btn btn--main" data-testid="resume">Reprendre</button>
+        <button class="btn" data-testid="sim-rest">Simuler la fin</button>
+        <button class="btn btn--ghost" data-testid="quit-match">Abandonner</button>
+      </div>`;
+  }
+
+  start(): void {
+    const box = this.hud.querySelector<HTMLElement>('[data-testid=pausebox]')!;
+    box.querySelector('[data-testid=resume]')!.addEventListener('click', () => this.setPaused(false));
+    box.querySelector('[data-testid=sim-rest]')!.addEventListener('click', () => {
+      this.setPaused(false);
+      this.simulateRest();
+    });
+    box.querySelector('[data-testid=quit-match]')!.addEventListener('click', () => {
+      this.destroy();
+      this.hooks.onQuit();
+    });
+    this.renderer.resize();
+    this.last = performance.now();
+    const frame = (now: number): void => {
+      this.raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.1, (now - this.last) / 1000);
+      this.last = now;
+      this.tick(dt);
+    };
+    this.raf = requestAnimationFrame(frame);
+  }
+
+  setPaused(p: boolean): void {
+    if (this.state.phase === 'over') return;
+    this.paused = p;
+    const box = this.hud.querySelector<HTMLElement>('[data-testid=pausebox]');
+    if (box) box.hidden = !p;
+    this.app.input.reset();
+  }
+
+  /** Termine le match instantanément, IA aux commandes des deux côtés. */
+  simulateRest(): void {
+    this.state.autopilot = true;
+    simulateToEnd(this.state);
+    this.endT = 0.5;
+  }
+
+  private tick(dt: number): void {
+    this.frames++;
+    this.fpsT += dt;
+    if (this.fpsT >= 1) {
+      this.fps = this.frames / this.fpsT;
+      this.frames = 0;
+      this.fpsT = 0;
+    }
+    this.renderer.resize();
+    const s = this.state;
+    if (!this.paused) {
+      s.autopilot = this.auto;
+      this.acc += dt * this.timeScale;
+      let first = true;
+      let steps = 0;
+      const input = this.auto ? NO_INPUT : this.app.input.read();
+      while (this.acc >= TUNING.dt && steps < 40) {
+        stepMatch(s, first ? input : { ...input, pass: false, swap: false });
+        first = false;
+        this.acc -= TUNING.dt;
+        steps++;
+      }
+      for (const e of s.events.splice(0)) this.onEvent(e);
+      if (s.phase === 'over') {
+        if (this.endT < 0) this.endT = 2.4;
+        this.endT -= dt * Math.max(1, this.timeScale / 4);
+        if (this.endT <= 0) {
+          this.destroy();
+          this.hooks.onEnd(s);
+          return;
+        }
+      }
+    }
+    this.renderer.render(s, this.paused ? 0 : dt);
+    this.updateHud();
+  }
+
+  private onEvent(e: MatchEvent): void {
+    const s = this.state;
+    const snd = this.app.sound;
+    this.renderer.onEvent(s, e);
+    const mine = e.team === s.cfg.humanTeam;
+    switch (e.type) {
+      case 'bounce':
+        snd.bounce();
+        break;
+      case 'score':
+        snd.swish();
+        snd.cheer(e.value === 2);
+        if (mine) this.vibrate(25);
+        break;
+      case 'dunk':
+        snd.dunk();
+        this.renderer.fx.shake = 0.8;
+        break;
+      case 'rim':
+        snd.rim();
+        break;
+      case 'block':
+        snd.block();
+        snd.cheer(false);
+        break;
+      case 'steal':
+        snd.steal();
+        break;
+      case 'pass':
+        snd.pass();
+        break;
+      case 'catch':
+        snd.catch();
+        break;
+      case 'perfect':
+        snd.perfect();
+        break;
+      case 'fire':
+        snd.fire();
+        break;
+      case 'buzzer':
+        snd.buzzer();
+        break;
+      case 'over':
+        snd.buzzer();
+        snd.cheer(true);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private vibrate(ms: number): void {
+    if (this.app.settings.vibration && navigator.vibrate) navigator.vibrate(ms);
+  }
+
+  private lastHud = '';
+  private updateHud(): void {
+    const s = this.state;
+    const ctrl = s.controlled >= 0 ? (s.players[s.controlled] as MPlayer) : null;
+    const human = s.cfg.humanTeam;
+    const offense = human !== null && s.possession === human;
+    let banner = '';
+    if (s.phase === 'over') banner = s.winner === human ? 'VICTOIRE !' : human === null ? 'FIN DU MATCH' : 'DÉFAITE';
+    else if (s.phase === 'check') banner = offense ? 'À VOUS' : 'DÉFENSE';
+    else if (s.suddenDeath) banner = 'PANIER EN OR';
+    else if (s.needsClear && offense) banner = 'SORS LA BALLE DERRIÈRE L’ARC';
+    const key = `${s.score[0]}|${s.score[1]}|${Math.ceil(s.shotClock)}|${banner}|${ctrl ? Math.round(ctrl.turbo * 20) : 0}|${this.paused}|${ctrl?.fireT ? 1 : 0}`;
+    this.app.sound.crowdIntensity(Math.abs(s.score[0] - s.score[1]) < 3 ? 0.6 : 0.2);
+    this.touch?.setMode(offense || human === null);
+    if (key === this.lastHud) return;
+    this.lastHud = key;
+    this.hud.querySelector('[data-testid=score-0]')!.textContent = String(s.score[0]);
+    this.hud.querySelector('[data-testid=score-1]')!.textContent = String(s.score[1]);
+    const clock = this.hud.querySelector<HTMLElement>('[data-testid=shot-clock]')!;
+    clock.textContent = String(Math.max(0, Math.ceil(s.shotClock)));
+    clock.classList.toggle('alerte', s.shotClock < 4);
+    const b = this.hud.querySelector<HTMLElement>('[data-testid=banner]')!;
+    b.textContent = banner;
+    b.classList.toggle('on', banner !== '');
+    b.classList.toggle('feu', !!ctrl?.fireT);
+    const fill = this.hud.querySelector<HTMLElement>('.hud__turbo-fill')!;
+    fill.style.transform = `scaleX(${ctrl ? ctrl.turbo : 0})`;
+  }
+
+  destroy(): void {
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener('keydown', this.keyHandler);
+    this.touch?.destroy();
+    this.hud.remove();
+    this.app.sound.stopCrowd();
+    this.app.sound.stopMusic();
+  }
+}
