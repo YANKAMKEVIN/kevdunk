@@ -6,3 +6,8 @@ scratch
 .DS_Store
 art/out
 art/logs
+
+# Clés de signature Android : jamais dans le dépôt (secrets GitHub, voir mobile/creer-cle.sh)
+*.keystore
+*.jks
+apk/

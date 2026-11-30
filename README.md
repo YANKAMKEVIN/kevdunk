@@ -15,6 +15,22 @@ Basket **streetball arcade 3 contre 3** sur les toits d'une grande ville, jouabl
 
 Commandes : ZQSD/flèches, **K/Espace** tir ou contre, **J** passe ou vol, **Maj** turbo, **L** changer, **Échap** pause. Manette et tactile (joystick dynamique + boutons) pris en charge.
 
+## Appli Android
+
+L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevdunk/releases/latest/download/kevdunk.apk> (l'ouvrir, puis autoriser l'installation).
+
+- Plein écran, écran toujours allumé, icône et écran de démarrage tirés de l'illustration du titre (le dunk au-dessus des toits).
+- Commandes tactiles : joystick sous le pouce gauche, boutons Tir, Passe, Turbo et Changer à droite.
+- Bouton retour :
+  - en plein match, il met en pause, puis reprend (jamais d'abandon accidentel) ;
+  - pendant le concours de tirs, il l'abandonne et ramène au menu ;
+  - ailleurs, il fait comme le bouton « Retour » de l'écran ;
+  - au titre, il quitte l'appli.
+- Quand l'appli passe derrière, le match se met en pause, le son se coupe et la tournée est sauvegardée.
+- Tout est embarqué, polices comprises : l'appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l'APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : tournée, vrai match au joystick tactile, bouton retour, arrière-plan, paysage) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Technique
 
 - TypeScript strict, Vite, aucun moteur externe : Canvas 2D en perspective (caméra fixe, décor pré-rendu une fois → 60 i/s sur téléphone), interface DOM.

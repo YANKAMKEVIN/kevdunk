@@ -13,6 +13,8 @@ import { playTourMatch, showQuick } from './ui/screens/matchday';
 import { registerTitle, showTitle } from './ui/screens/title';
 import { registerTour, showTour } from './ui/screens/tour';
 import { toast } from './ui/dom';
+import { initNatif } from './native/natif';
+import { BOUTONS_RETOUR, type ActionRetour, type EtatRetour } from './native/retour';
 
 const app = new App(document.getElementById('ui')!);
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -33,7 +35,11 @@ registerTitle(app, {
   crew: () => showCrew(app, () => showTitle(app)),
 });
 registerTour(app, { play: (id) => playTourMatch(app, matchHooks, id) });
-app.on('go-crew', () => showCrew(app, () => (document.body.dataset.screen === 'crew' ? showTour(app) : showTitle(app))));
+// « Mon crew » : son bouton « Retour » ramène à l'écran d'où on l'a ouvert (tournée ou titre).
+app.on('go-crew', () => {
+  const from = document.body.dataset.screen;
+  showCrew(app, () => (from === 'tour' ? showTour(app) : showTitle(app)));
+});
 
 window.addEventListener('pointerdown', () => app.sound.unlock(), { once: true });
 window.addEventListener('keydown', () => app.sound.unlock(), { once: true });
@@ -43,6 +49,39 @@ document.addEventListener('visibilitychange', () => {
     app.sound.stopMusic();
     app.persist();
   }
+});
+
+/** Bouton « retour » de l'écran affiché, s'il en a un. */
+const boutonRetour = (): HTMLElement | null => {
+  for (const t of BOUTONS_RETOUR) {
+    const el = app.root.querySelector<HTMLElement>(`[data-testid=${t}]`);
+    if (el && !(el as HTMLButtonElement).disabled) return el;
+  }
+  return null;
+};
+
+initNatif({
+  etatRetour: (): EtatRetour => ({
+    ecran: document.body.dataset.screen ?? 'title',
+    pause: runner?.isPaused ?? false,
+    fini: runner?.state.phase === 'over',
+    bouton: !!boutonRetour(),
+  }),
+  retour: (a: Exclude<ActionRetour, 'quitter'>) => {
+    if (a === 'pause' || a === 'reprendre') runner?.setPaused(a === 'pause');
+    else if (a === 'abandon') {
+      contest?.destroy();
+      contest = null;
+      showTitle(app);
+    } else if (a === 'bouton') boutonRetour()?.click();
+    else if (a === 'titre') showTitle(app);
+  },
+  veille: (active: boolean) => {
+    app.sound.suspend(active);
+    if (!active) return;
+    runner?.setPaused(true);
+    app.persist();
+  },
 });
 
 showTitle(app);
@@ -58,7 +97,7 @@ declare global {
 window.__kevdunk = {
   screen: () => document.body.dataset.screen,
   tour: () => app.tour,
-  match: () => (runner ? { phase: runner.state.phase, score: runner.state.score, possession: runner.state.possession, controlled: runner.state.controlled, needsClear: runner.state.needsClear, fps: runner.fps } : null),
+  match: () => (runner ? { phase: runner.state.phase, score: runner.state.score, possession: runner.state.possession, controlled: runner.state.controlled, me: { ...runner.state.players[runner.state.controlled]!.pos }, needsClear: runner.state.needsClear, fps: runner.fps } : null),
   setAuto: (on: boolean, speed = 1) => {
     if (runner) {
       runner.auto = on;
