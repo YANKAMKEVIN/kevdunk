@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = l'illustration de l'écran titre (public/art/titre.jpg), recadrée sur le dunk au-dessus des toits. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "public/art/titre.jpg",
+    "backgroundCrop": { "left": 350, "top": 20, "width": 780, "height": 780 },
+    "color": "#14121a"
+  }
+}

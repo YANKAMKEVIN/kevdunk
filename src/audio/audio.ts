@@ -38,6 +38,12 @@ export class Sound {
     this.applyVolumes();
   }
 
+  /** Coupe le son quand l'appli passe derrière (true), le rend au retour (false). */
+  suspend(on: boolean): void {
+    if (!this.ctx) return;
+    void (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+  }
+
   setVolumes(master: number, music: number, sfx: number): void {
     this.vol = { master, music, sfx };
     this.applyVolumes();

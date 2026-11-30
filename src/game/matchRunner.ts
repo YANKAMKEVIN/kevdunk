@@ -110,6 +110,8 @@ export class MatchRunner {
     this.raf = requestAnimationFrame(frame);
   }
 
+  get isPaused(): boolean { return this.paused; }
+
   setPaused(p: boolean): void {
     if (this.state.phase === 'over') return;
     this.paused = p;
