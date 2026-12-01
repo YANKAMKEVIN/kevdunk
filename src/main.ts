@@ -29,6 +29,7 @@ function openContest(): void {
 }
 
 registerTitle(app, {
+  play: (id) => (id ? playTourMatch(app, matchHooks, id, () => showTitle(app)) : showTour(app)),
   tour: () => showTour(app),
   quick: () => showQuick(app, matchHooks),
   contest: openContest,
@@ -120,4 +121,6 @@ window.__kevdunk = {
     app.persist();
   },
   storageKeys: () => Object.keys(localStorage),
+  /** Avancée du premier geste guidé (0, 1 ou 2), gardée dans la sauvegarde. */
+  guide: () => app.save.guide,
 };

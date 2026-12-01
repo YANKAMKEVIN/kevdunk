@@ -9,7 +9,9 @@ export interface TourHooks {
   play: (venueId: string) => void;
 }
 
-const stars = (got: readonly boolean[]): string => got.map((g) => `<i class="star ${g ? 'on' : ''}">★</i>`).join('');
+/** Étoile gagnée (pleine) ou à gagner (creuse) : la forme dit l'état, pas seulement la couleur. */
+export const star = (on: boolean | undefined): string => (on ? '<i class="star on" aria-label="étoile gagnée">★</i>' : '<i class="star" aria-label="étoile à gagner">☆</i>');
+const stars = (got: readonly boolean[]): string => got.map(star).join('');
 
 
 export function showTour(app: App): void {
@@ -68,7 +70,7 @@ export function showVenue(app: App, id: string): void {
         </section>
         <section class="panel">
           <h2 class="h3">Objectifs · premier à ${v.target}${v.target >= 21 ? ' (2 d’écart)' : ''}</h2>
-          <ul class="goals">${v.challenges.map((c, i) => `<li class="${p.stars[i] ? 'done' : ''}"><i class="star ${p.stars[i] ? 'on' : ''}">★</i>${esc(c.label)}</li>`).join('')}</ul>
+          <ul class="goals">${v.challenges.map((c, i) => `<li class="${p.stars[i] ? 'done' : ''}">${star(p.stars[i])}${esc(c.label)}</li>`).join('')}</ul>
           <div class="muted small">Victoires ${p.wins} · défaites ${p.losses}${p.bestMargin ? ` · meilleur écart +${p.bestMargin}` : ''}</div>
         </section>
         <button class="btn btn--main btn--big" data-act="play-venue" data-id="${v.id}" data-testid="play-venue">Défier ${esc(v.crew)}</button>

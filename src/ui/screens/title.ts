@@ -1,11 +1,13 @@
 import type { App } from '../../game/app';
 import { ACHIEVEMENTS } from '../../tour/achievements';
 import { VENUES } from '../../tour/crews';
-import { totalStars } from '../../tour/tour';
+import { nextVenue, totalStars } from '../../tour/tour';
 import { artUrl, venueThumb } from '../art';
 import { esc, fmtTime, toast } from '../dom';
 
 export interface TitleHooks {
+  /** Gros bouton « Jouer » : le prochain toit à défier, ou la tournée si tout est battu. */
+  play: (venueId: string | null) => void;
   tour: () => void;
   quick: () => void;
   contest: () => void;
@@ -20,37 +22,44 @@ function titleBg(): string {
 export function showTitle(app: App): void {
   app.sound.startMusic();
   const t = app.tour;
+  const next = nextVenue(t);
+  const n = next ? VENUES.indexOf(next) + 1 : 0;
+  const sub = next ? `Toit ${n} · ${next.name}` : `Saison ${t.season} · la Tournée`;
   app.show(
     'title',
     () => `
     <div class="screen screen--title" style="${titleBg()}">
       <div class="title__skyline" aria-hidden="true"></div>
+      <header class="title__top">
+        <button class="btn btn--ghost btn--small" data-act="go-achievements" data-testid="go-achievements">Succès ${t.achievements.length}/${ACHIEVEMENTS.length}</button>
+        <button class="btn btn--ghost btn--small" data-act="go-options" data-testid="go-options">Options</button>
+      </header>
       <div class="title__logo">
         <div class="title__kicker">Streetball 3 contre 3</div>
         <h1 class="logo">TOITS<br/><span>BRÛLANTS</span></h1>
         <div class="title__tag">Huit toits. Huit crews. Une seule couronne.</div>
       </div>
-      <nav class="title__menu">
-        <button class="btn btn--main btn--big" data-act="go-tour" data-testid="go-tour">La Tournée</button>
-        <button class="btn" data-act="go-quick" data-testid="go-quick">Match rapide</button>
-        <button class="btn" data-act="go-contest" data-testid="go-contest">Concours de tirs</button>
-        <button class="btn btn--ghost" data-act="go-crew" data-testid="go-crew">Mon crew</button>
-        <div class="row center">
-          <button class="btn btn--ghost btn--small" data-act="go-achievements" data-testid="go-achievements">Succès ${t.achievements.length}/${ACHIEVEMENTS.length}</button>
-          <button class="btn btn--ghost btn--small" data-act="go-options" data-testid="go-options">Options</button>
-        </div>
-      </nav>
       <footer class="title__foot">
         <span class="chip">Saison ${t.season}</span>
-        <span class="chip chip--orange">${t.respect} respect</span>
+        <span class="chip chip--gold">${t.respect} respect</span>
         <span class="chip">${totalStars(t)}/${VENUES.length * 3} ★</span>
         <span class="chip">${t.crowns} couronne${t.crowns > 1 ? 's' : ''}</span>
       </footer>
+      <div class="title__play">
+        <button class="btn btn--main btn--big btn--play" data-act="play-next" data-testid="play-next"><span>Jouer</span><small>${esc(sub)}</small></button>
+      </div>
+      <nav class="title__menu" aria-label="Autres modes">
+        <button class="btn btn--ghost" data-act="go-tour" data-testid="go-tour">La Tournée</button>
+        <button class="btn btn--ghost" data-act="go-quick" data-testid="go-quick">Match rapide</button>
+        <button class="btn btn--ghost" data-act="go-contest" data-testid="go-contest">Concours</button>
+        <button class="btn btn--ghost" data-act="go-crew" data-testid="go-crew">Mon crew</button>
+      </nav>
     </div>`,
   );
 }
 
 export function registerTitle(app: App, hooks: TitleHooks): void {
+  app.on('play-next', () => hooks.play(nextVenue(app.tour)?.id ?? null));
   app.on('go-tour', () => hooks.tour());
   app.on('go-quick', () => hooks.quick());
   app.on('go-contest', () => hooks.contest());

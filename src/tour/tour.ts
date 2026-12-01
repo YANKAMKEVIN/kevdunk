@@ -83,6 +83,12 @@ export function isUnlocked(t: TourState, index: number): boolean {
   return !!prev && progressOf(t, prev.id).wins > 0;
 }
 
+/** Prochain toit à défier depuis l'accueil : le premier ouvert et pas encore battu (null si tout est battu). */
+export function nextVenue(t: TourState): Venue | null {
+  const i = VENUES.findIndex((v, k) => isUnlocked(t, k) && progressOf(t, v.id).wins === 0);
+  return i >= 0 ? VENUES[i]! : null;
+}
+
 export function effectiveRatings(o: OwnedPlayer): Ratings {
   const base = playerById(o.id)?.ratings;
   if (!base) throw new Error(`joueur inconnu : ${o.id}`);
