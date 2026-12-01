@@ -30,6 +30,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Fichiers du jeu -> projet iOS
         run: npm run mobile:ios
+      # L'image macOS garde parfois un cache SwiftPM à moitié écrit (« already exists in file system ») :
+      # on repart d'un cache propre pour que Capacitor se télécharge.
+      - name: Cache SwiftPM propre
+        run: rm -rf ~/Library/Caches/org.swift.swiftpm ~/Library/org.swift.swiftpm
       - name: Compilation (simulateur, sans signature)
         run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build -quiet
       - name: Démarrage sur un simulateur iPhone

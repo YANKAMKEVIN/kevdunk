@@ -11,9 +11,12 @@ Basket **streetball arcade 3 contre 3** sur les toits d'une grande ville, jouabl
 - **Défense** : contres (saut au bon moment), interceptions, changement de défenseur.
 - **En feu** : trois paniers d'affilée et le joueur s'embrase.
 - **La Tournée** : 8 toits (Garage, Laverie, Marché de nuit, Château d'eau, Gare de triage, Port, Tour Radio, Sommet), 8 crews de niveau croissant, 3 objectifs-étoiles par toit, recrutement d'un joueur chez chaque crew battu (effectif de 6), entraînement des 8 caractéristiques avec le respect gagné, puis saisons suivantes plus dures.
+- **Réalisation télé** : en portrait, la caméra cadre serré et suit la balle ; sur un dunk, un contre ou le panier de la victoire, coup de zoom vers le cercle, ralenti et onde de choc au sol. Le public du toit saute en vague à chaque panier, le téléphone vibre sur vos dunks. Tout se coupe en mouvements réduits.
 - **Concours de tirs** (5 chariots, ballon doré à 2 points, 60 s), **match rapide**, **13 succès**.
 
 Commandes : ZQSD/flèches, **K/Espace** tir ou contre, **J** passe ou vol, **Maj** turbo, **L** changer, **Échap** pause. Manette et tactile (joystick dynamique + boutons) pris en charge.
+
+![Avant / après sur mobile](docs/captures/mobile-avant-apres.webp)
 
 ## Appli Android
 

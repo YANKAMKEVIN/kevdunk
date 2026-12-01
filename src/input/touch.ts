@@ -15,6 +15,7 @@ export function mountTouchControls(root: HTMLElement, hub: InputHub, leftHanded:
   el.className = `touch${leftHanded ? ' touch--gaucher' : ''}`;
   el.dataset.testid = 'touch';
   el.innerHTML = `
+    <div class="touch__ghost" data-testid="touch-ghost"><span>DÉPLACER</span></div>
     <div class="touch__stick-zone"><div class="touch__stick"><div class="touch__knob"></div></div></div>
     <div class="touch__buttons">
       <button class="tb tb--tir" data-b="shoot" data-testid="tb-shoot"><span>TIR</span></button>
@@ -41,7 +42,9 @@ export function mountTouchControls(root: HTMLElement, hub: InputHub, leftHanded:
     hub.touch.mx = d > 6 ? (dx / d) * m : 0;
     hub.touch.my = d > 6 ? (dy / d) * m : 0;
   };
+  const ghost = el.querySelector<HTMLElement>('.touch__ghost')!;
   zone.addEventListener('pointerdown', (e) => {
+    ghost.classList.add('off');
     stickId = e.pointerId;
     try {
       zone.setPointerCapture(e.pointerId);

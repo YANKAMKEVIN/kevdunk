@@ -106,6 +106,14 @@ window.__kevdunk = {
     if (contest) contest.auto = on;
   },
   simulateRest: () => runner?.simulateRest(),
+  /** Réalisation du match (cadre, ralenti, public) pour le parcours automatisé. */
+  view: () => (runner ? { ...runner.renderer.view, timeScale: runner.renderer.director.timeScale, cheer: runner.renderer.director.cheer } : null),
+  moment: (kind: 'dunk' | 'contre' | 'victoire' | 'panier2') => {
+    if (!runner) return;
+    const h = runner.renderer.toScreen(0, 1.2, 3.05);
+    const v = runner.renderer.view;
+    runner.renderer.director.moment(kind, (h.x - v.ox) / v.zoom, (h.y - v.oy) / v.zoom);
+  },
   contest: () => (contest ? { score: contest.c.score, phase: contest.c.phase, shots: contest.c.shots.length } : null),
   giveRespect: (n: number) => {
     app.tour.respect += n;

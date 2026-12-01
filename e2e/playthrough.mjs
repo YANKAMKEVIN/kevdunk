@@ -216,6 +216,26 @@ async function mobile(browser) {
   await waitScreen(page, 'match');
   await page.waitForSelector('[data-testid=touch]');
   await page.waitForFunction(() => window.__kevdunk.match()?.phase === 'live', null, { timeout: 10000 });
+  // Réalisation : en portrait, la caméra cadre serré ; la main fantôme montre où déplacer.
+  const v0 = await page.evaluate(() => window.__kevdunk.view());
+  if (!(v0.zoom > 1.2)) fail(`cadre portrait trop large : zoom ${v0.zoom}`);
+  if (!(await page.locator('[data-testid=touch-ghost]').isVisible())) fail('joystick fantôme absent au coup d’envoi');
+  await page.evaluate(() => window.__kevdunk.moment('dunk'));
+  await page.waitForTimeout(120);
+  const v1 = await page.evaluate(() => window.__kevdunk.view());
+  if (!(v1.timeScale < 1 && v1.zoom > v0.zoom)) fail(`pas de ralenti ni de zoom sur un dunk : ${JSON.stringify(v1)}`);
+  log(`réalisation : zoom ${v0.zoom.toFixed(2)} → ${v1.zoom.toFixed(2)}, ralenti ×${v1.timeScale.toFixed(2)}`);
+  // Joystick : un vrai toucher fait disparaître le fantôme.
+  const z = await page.locator('.touch__stick-zone').boundingBox();
+  await page.mouse.move(z.x + z.width * 0.3, z.y + z.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(z.x + z.width * 0.45, z.y + z.height * 0.5, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  if (await page.locator('[data-testid=touch-ghost]').isVisible()) {
+    const op = await page.locator('[data-testid=touch-ghost]').evaluate((e) => getComputedStyle(e).opacity);
+    if (Number(op) > 0.05) fail('le joystick fantôme reste affiché après le premier toucher');
+  }
   // Bouton TIR maintenu puis relâché, via de vrais événements pointeur.
   const b = await page.locator('[data-testid=tb-shoot]').boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
