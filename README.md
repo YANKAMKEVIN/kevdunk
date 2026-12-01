@@ -12,6 +12,7 @@ Basket **streetball arcade 3 contre 3** sur les toits d'une grande ville, jouabl
 - **En feu** : trois paniers d'affilée et le joueur s'embrase.
 - **La Tournée** : 8 toits (Garage, Laverie, Marché de nuit, Château d'eau, Gare de triage, Port, Tour Radio, Sommet), 8 crews de niveau croissant, 3 objectifs-étoiles par toit, recrutement d'un joueur chez chaque crew battu (effectif de 6), entraînement des 8 caractéristiques avec le respect gagné, puis saisons suivantes plus dures.
 - **Réalisation télé** : en portrait, la caméra cadre serré et suit la balle ; sur un dunk, un contre ou le panier de la victoire, coup de zoom vers le cercle, ralenti et onde de choc au sol. Le public du toit saute en vague à chaque panier, le téléphone vibre sur vos dunks. Tout se coupe en mouvements réduits.
+- **Prise en main** (version 1.3) : l'accueil n'a qu'un gros bouton **Jouer** sous le pouce, qui mène droit au prochain toit à défier (deux touchers jusqu'au terrain) ; les autres modes passent en boutons discrets. Au premier match, une main fantôme montre le joystick, puis, la première fois que vous tenez la balle, le bouton Tir ; le reste s'assombrit et la main ne revient plus une fois le geste fait. L'écran de fin change de titre d'un match à l'autre, nomme votre performance (ou dit pourquoi le match est perdu, avec la revanche en un toucher) et annonce la suite en dernier. Étoiles pleines ou creuses, ✓ ou ✗ au verdict, bords de la zone parfaite tracés : rien ne repose sur la couleur seule.
 - **Concours de tirs** (5 chariots, ballon doré à 2 points, 60 s), **match rapide**, **13 succès**.
 
 Commandes : ZQSD/flèches, **K/Espace** tir ou contre, **J** passe ou vol, **Maj** turbo, **L** changer, **Échap** pause. Manette et tactile (joystick dynamique + boutons) pris en charge.
@@ -54,7 +55,7 @@ open ios/App/App.xcodeproj
 - TypeScript strict, Vite, aucun moteur externe : Canvas 2D en perspective (caméra fixe, décor pré-rendu une fois → 60 i/s sur téléphone), interface DOM.
 - `src/match` moteur pur et déterministe (graine) : tirs, passes, rebonds, IA ; `src/tour` tournée, recrutement, concours, succès ; `src/save` sauvegarde versionnée (migrations, somme de contrôle, copie de secours, réparation, export/import) ; `src/render`, `src/input`, `src/audio` (sons et musique synthétisés), `src/ui`.
 - **Tests** (Vitest) : physique du tir, règles, matchs IA complets, économie, sauvegarde, concours et une **tournée entière simulée jusqu'à la couronne**.
-- **Parcours navigateur** (Playwright) : un bot joue la tournée au clavier, recrute, entraîne, fait le concours, recharge la page pour vérifier la sauvegarde, puis rejoue sur téléphone en tactile.
+- **Parcours navigateur** (Playwright) : un bot joue la tournée au clavier, recrute, entraîne, fait le concours, recharge la page pour vérifier la sauvegarde, puis rejoue sur téléphone en tactile. `e2e/grille.mjs` mesure la grille mobile : bouton principal (taille, position à 72–79 % de la hauteur), touchers avant de jouer, premier geste en moins de 10 s, main fantôme visible puis disparue, cibles ≥ 44 px, contrastes ≥ 4,5:1, fin de match en file (tests unitaires `guide`, `praise` et palette en daltonisme à côté).
 - **CI bloquante** : types, lint, tests, build, parcours navigateur, puis déploiement GitHub Pages.
 
 ```bash
