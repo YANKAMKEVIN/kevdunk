@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVE_VERSION, SaveStore, checksum, decode, defaultSettings, encode, memoryStorage, migrate, newSave, repair } from '../src/save/save';
+import { MIGRATIONS, SAVE_VERSION, SaveStore, checksum, decode, defaultSettings, encode, memoryStorage, migrate, newSave, repair } from '../src/save/save';
 import { applyResult } from '../src/tour/tour';
 
 describe('sauvegarde', () => {
@@ -38,8 +38,9 @@ describe('sauvegarde', () => {
   });
   it('migration v1 → v2 : « rep » devient « respect », champs ajoutés', () => {
     const v1 = { version: 1, createdAt: 1, updatedAt: 1, playTime: 5, tour: { ...newSave().tour, rep: 77, respect: undefined, achievements: undefined, contestBest: undefined } };
+    expect(MIGRATIONS[1]!(JSON.parse(JSON.stringify(v1))).version).toBe(2);
     const out = migrate(JSON.parse(JSON.stringify(v1)));
-    expect(out.version).toBe(2);
+    expect(out.version).toBe(SAVE_VERSION);
     expect(out.tour.respect).toBe(77);
     expect(out.tour.achievements).toEqual([]);
     expect(out.tour.contestBest).toBe(0);

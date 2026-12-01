@@ -1,11 +1,13 @@
 import { TUNING } from '../match/constants';
 import { createMatch, simulateToEnd, stepMatch } from '../match/engine';
-import { NO_INPUT, type MatchConfig, type MatchEvent, type MatchState, type MPlayer } from '../match/types';
+import { NO_INPUT, type Input, type MatchConfig, type MatchEvent, type MatchState, type MPlayer } from '../match/types';
 import { mountTouchControls, isTouchDevice, type TouchControls } from '../input/touch';
+import { guideAdvance, guideStep } from '../match/guide';
 import { Renderer } from '../render/renderer';
 import type { Venue } from '../tour/crews';
 import { artImage } from '../ui/art';
 import { esc } from '../ui/dom';
+import { GuideOverlay } from '../ui/guide';
 import type { App } from './app';
 
 export interface RunnerHooks {
@@ -29,6 +31,7 @@ export class MatchRunner {
   private endT = -1;
   private hud: HTMLElement;
   private touch: TouchControls | null = null;
+  private guide: GuideOverlay;
   private fpsT = 0;
   private frames = 0;
   fps = 60;
@@ -60,6 +63,7 @@ export class MatchRunner {
     if (isTouchDevice()) {
       this.touch = mountTouchControls(app.root, app.input, app.settings.leftHanded);
     }
+    this.guide = new GuideOverlay(app.root, !!this.touch);
     window.addEventListener('keydown', this.keyHandler);
     app.input.reset();
     app.sound.stopMusic();
@@ -117,6 +121,7 @@ export class MatchRunner {
     this.paused = p;
     const box = this.hud.querySelector<HTMLElement>('[data-testid=pausebox]');
     if (box) box.hidden = !p;
+    if (p) this.guide.set(null);
     this.app.input.reset();
   }
 
@@ -151,7 +156,9 @@ export class MatchRunner {
         this.acc -= TUNING.dt;
         steps++;
       }
-      for (const e of s.events.splice(0)) this.onEvent(e);
+      const events = s.events.splice(0);
+      for (const e of events) this.onEvent(e);
+      this.updateGuide(input, events);
       if (s.phase === 'over') {
         if (this.endT < 0) this.endT = 2.4;
         this.endT -= dt * Math.max(1, this.timeScale / 4);
@@ -221,6 +228,17 @@ export class MatchRunner {
     }
   }
 
+  /** Premier geste guidé : avance d'une étape au premier déplacement, puis au premier tir (gardé dans la sauvegarde). */
+  private updateGuide(input: Input, events: readonly MatchEvent[]): void {
+    const save = this.app.save;
+    const stage = guideAdvance(this.state, save.guide, input, events);
+    if (stage !== save.guide) {
+      save.guide = stage;
+      this.app.persist();
+    }
+    this.guide.set(guideStep(this.state, save.guide));
+  }
+
   private readonly reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   private vibrate(ms: number | number[]): void {
@@ -260,6 +278,7 @@ export class MatchRunner {
     cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.keyHandler);
     this.touch?.destroy();
+    this.guide.destroy();
     this.hud.remove();
     this.app.sound.stopCrowd();
     this.app.sound.stopMusic();
