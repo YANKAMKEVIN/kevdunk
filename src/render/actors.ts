@@ -341,6 +341,10 @@ export function drawMeter(g: CanvasRenderingContext2D, c: Camera, p: MPlayer, as
   const z0 = y + h * (1 - (TUNING.meterSweet + win));
   g.fillStyle = 'rgba(41,211,255,0.55)';
   g.fillRect(x + 1, z0, w - 2, h * win * 2);
+  // Bords de la zone parfaite en traits clairs : la zone se lit aussi sans les couleurs.
+  g.fillStyle = '#f4e9d8';
+  g.fillRect(x - 3, z0 - 1, w + 6, 2);
+  g.fillRect(x - 3, z0 + h * win * 2 - 1, w + 6, 2);
   const fill = h * p.meter;
   const near = Math.abs(p.meter - TUNING.meterSweet) <= win;
   g.fillStyle = near ? '#29d3ff' : shade('#ff6b1a', p.meter > TUNING.meterSweet + win ? -0.3 : 0);

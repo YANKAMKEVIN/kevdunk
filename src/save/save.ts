@@ -1,4 +1,5 @@
 import { VENUES, playerById } from '../tour/crews';
+import { GUIDE_DONE, type GuideStage } from '../match/guide';
 import { newTour, type TourState } from '../tour/tour';
 
 /**
@@ -6,7 +7,7 @@ import { newTour, type TourState } from '../tour/tour';
  * contrôle ; la version précédente est gardée en copie de secours et
  * restaurée automatiquement si l'enveloppe principale est corrompue.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const KEY = 'kevdunk.save';
 const BAK = 'kevdunk.save.bak';
 const SETTINGS_KEY = 'kevdunk.settings';
@@ -30,6 +31,8 @@ export interface SaveData {
   updatedAt: number;
   playTime: number;
   tour: TourState;
+  /** Premier geste guidé : 0 = rien fait, 1 = déplacement appris, 2 = premier tir fait (fini). */
+  guide: GuideStage;
 }
 
 export interface KV {
@@ -84,7 +87,14 @@ export const MIGRATIONS: Record<number, Migration> = {
     tour.contestBest ??= 0;
     return { ...d, version: 2, tour };
   },
+  // v2 → v3 : avancée du premier geste guidé ; qui a déjà joué un match n'a plus besoin de la main.
+  2: (d) => {
+    const stats = (d.tour as { stats?: { matches?: number } } | undefined)?.stats;
+    return { ...d, version: 3, guide: (stats?.matches ?? 0) > 0 ? GUIDE_DONE : 0 };
+  },
 };
+
+const guideOf = (g: unknown): GuideStage => (g === 0 || g === 1 || g === 2 ? g : GUIDE_DONE);
 
 export function migrate(raw: Record<string, unknown>): SaveData {
   let d = raw;
@@ -96,7 +106,7 @@ export function migrate(raw: Record<string, unknown>): SaveData {
     d = m(d);
     v = d.version as number;
   }
-  return { ...(d as unknown as SaveData), tour: repair(d.tour) };
+  return { ...(d as unknown as SaveData), tour: repair(d.tour), guide: guideOf(d.guide) };
 }
 
 /**
@@ -138,7 +148,7 @@ export function decode(text: string): SaveData {
 
 export function newSave(): SaveData {
   const now = Date.now();
-  return { version: SAVE_VERSION, createdAt: now, updatedAt: now, playTime: 0, tour: newTour() };
+  return { version: SAVE_VERSION, createdAt: now, updatedAt: now, playTime: 0, tour: newTour(), guide: 0 };
 }
 
 export class SaveStore {
