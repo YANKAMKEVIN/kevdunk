@@ -52,6 +52,6 @@ export function makeCamera(width: number, height: number): Camera {
   const fh = (height * (portrait ? 0.75 : 0.8)) / (bottom.y - top.y);
   c.focal = Math.min(fw, fh);
   const t2 = project(c, 0, 0.9, 4.3);
-  c.cy += (portrait ? height * 0.2 : height * 0.13) - t2.y;
+  c.cy += (portrait ? height * 0.3 : height * 0.13) - t2.y;
   return c;
 }

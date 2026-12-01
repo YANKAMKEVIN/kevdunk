@@ -6,6 +6,25 @@ import { project, type Camera } from './projection';
 
 type Pt = [number, number, number];
 
+/** Part de l'illustration utilisable comme décor : le haut (le bas montre son propre terrain), la gauche (son panier est à droite). */
+export const PAINT_KEEP = { w: 0.6, h: 0.56, focusX: 0.27 };
+
+/** Rectangle source de l'illustration pour couvrir une zone d'écran de w × h, sans déformer. */
+export function paintCrop(iw: number, ih: number, w: number, h: number): { sx: number; sy: number; sw: number; sh: number } {
+  const maxW = iw * PAINT_KEEP.w;
+  const maxH = ih * PAINT_KEEP.h;
+  const want = w / Math.max(1, h);
+  if (maxW / maxH > want) {
+    // Zone d'écran plus étroite : on recadre en largeur autour du soleil.
+    const sw = maxH * want;
+    const sx = Math.min(maxW - sw, Math.max(0, iw * PAINT_KEEP.focusX - sw / 2));
+    return { sx, sy: 0, sw, sh: maxH };
+  }
+  // Zone plus large : on garde le bas de la partie retenue (ville et grillage), on rogne le haut du ciel.
+  const sh = maxW / want;
+  return { sx: 0, sy: maxH - sh, sw: maxW, sh };
+}
+
 function poly(g: CanvasRenderingContext2D, c: Camera, pts: readonly Pt[]): void {
   g.beginPath();
   pts.forEach(([x, y, z], i) => {
@@ -39,10 +58,11 @@ export function drawStaticScene(g: CanvasRenderingContext2D, c: Camera, v: Venue
   const wallFar = project(c, 0, -2, 0);
   const horizon = project(c, 0, -2, 1.1).y;
   if (painting && painting.complete && painting.naturalWidth > 0) {
-    const scale = Math.max(w / painting.naturalWidth, (horizon + h * 0.15) / painting.naturalHeight);
-    const iw = painting.naturalWidth * scale;
-    const ih = painting.naturalHeight * scale;
-    g.drawImage(painting, (w - iw) / 2, horizon + h * 0.12 - ih, iw, ih);
+    // On ne garde que le haut gauche de l'illustration (soleil couchant, ville, grillage) : ni son propre
+    // panier ni son sol peint ne doivent apparaître derrière le vrai terrain. Recadrage « cover ».
+    const area = horizon + h * 0.04;
+    const r = paintCrop(painting.naturalWidth, painting.naturalHeight, w, area);
+    g.drawImage(painting, r.sx, r.sy, r.sw, r.sh, 0, 0, w, area);
     const fade = g.createLinearGradient(0, horizon - h * 0.25, 0, horizon);
     fade.addColorStop(0, 'rgba(20,18,26,0)');
     fade.addColorStop(1, 'rgba(20,18,26,0.55)');

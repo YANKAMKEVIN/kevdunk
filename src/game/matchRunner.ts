@@ -139,7 +139,9 @@ export class MatchRunner {
     const s = this.state;
     if (!this.paused) {
       s.autopilot = this.auto;
-      this.acc += dt * this.timeScale;
+      const dir = this.renderer.director;
+      dir.calm = this.auto || this.timeScale > 1 || this.reduced;
+      this.acc += dt * this.timeScale * dir.timeScale;
       let first = true;
       let steps = 0;
       const input = this.auto ? NO_INPUT : this.app.input.read();
@@ -181,6 +183,7 @@ export class MatchRunner {
       case 'dunk':
         snd.dunk();
         this.renderer.fx.shake = 0.8;
+        if (mine) this.vibrate(45);
         break;
       case 'rim':
         snd.rim();
@@ -188,6 +191,7 @@ export class MatchRunner {
       case 'block':
         snd.block();
         snd.cheer(false);
+        if (mine) this.vibrate(30);
         break;
       case 'steal':
         snd.steal();
@@ -210,13 +214,16 @@ export class MatchRunner {
       case 'over':
         snd.buzzer();
         snd.cheer(true);
+        if (e.team === s.cfg.humanTeam) this.vibrate([40, 70, 40, 70, 90]);
         break;
       default:
         break;
     }
   }
 
-  private vibrate(ms: number): void {
+  private readonly reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  private vibrate(ms: number | number[]): void {
     if (this.app.settings.vibration && navigator.vibrate) navigator.vibrate(ms);
   }
 

@@ -59,6 +59,12 @@ export class Fx {
     this.parts.push({ x: x + (Math.random() - 0.5) * 0.5, y, z: z + Math.random() * 1.6, vx: 0, vy: 0, vz: 1.4 + Math.random(), life: 0, max: 0.45, color: Math.random() < 0.5 ? '#ff6b1a' : '#ffd166', size: 0.06, gravity: -1 });
   }
 
+  /** Onde de choc au sol (dunk) : un anneau qui s'élargit et s'efface en 0,6 s. */
+  ring(x: number, y: number, z: number, color: string): void {
+    this.rings.push({ x, y, z, color, life: 0 });
+  }
+  private rings: { x: number; y: number; z: number; color: string; life: number }[] = [];
+
   text(x: number, y: number, z: number, text: string, color: string, big = false): void {
     this.texts.push({ x, y, z, text, color, life: 0, big });
   }
@@ -77,11 +83,29 @@ export class Fx {
       t.z += dt * 0.8;
     }
     this.texts = this.texts.filter((t) => t.life < 1.3);
+    for (const r of this.rings) r.life += dt;
+    this.rings = this.rings.filter((r) => r.life < 0.6);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     this.flash = Math.max(0, this.flash - dt * 3);
   }
 
   draw(g: CanvasRenderingContext2D, c: Camera): void {
+    for (const r of this.rings) {
+      const k = r.life / 0.6;
+      const rad = 0.6 + 4.2 * (1 - (1 - k) * (1 - k));
+      g.strokeStyle = r.color;
+      g.globalAlpha = 0.85 * (1 - k);
+      g.lineWidth = Math.max(2, project(c, r.x, r.y, 0).s * 0.14 * (1 - k) + 1);
+      g.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const a = (i / 40) * Math.PI * 2;
+        const q = project(c, r.x + Math.cos(a) * rad, r.y + Math.sin(a) * rad * 0.9, r.z);
+        if (i === 0) g.moveTo(q.x, q.y);
+        else g.lineTo(q.x, q.y);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
     for (const p of this.parts) {
       const s = project(c, p.x, p.y, p.z);
       g.globalAlpha = 1 - p.life / p.max;
@@ -110,6 +134,7 @@ export class Fx {
   clear(): void {
     this.parts = [];
     this.texts = [];
+    this.rings = [];
     this.shake = 0;
     this.flash = 0;
   }

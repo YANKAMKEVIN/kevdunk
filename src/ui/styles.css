@@ -230,3 +230,29 @@ body:not([data-screen='match']):not([data-screen='contest']) #game { visibility:
 .hud__rotate { display: none; position: absolute; top: calc(max(8px, var(--safe-t)) + 64px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: rgba(244,233,216,.7); white-space: nowrap; pointer-events: none; animation: fadeout 1s 4s forwards; }
 @keyframes fadeout { to { opacity: 0; } }
 @media (orientation: portrait) and (pointer: coarse) { .hud__rotate { display: block; } .hud__banner { top: calc(max(8px, var(--safe-t)) + 88px); } }
+
+/* Téléphone en portrait : le tableau des scores laisse la place au bouton pause, la jauge turbo passe dessous. */
+@media (orientation: portrait) and (max-width: 640px) {
+  .hud__board { left: max(10px, var(--safe-l)); right: calc(max(10px, var(--safe-r)) + 56px); transform: none; justify-content: space-between; }
+  .hud__team { padding: 6px 8px; gap: 6px; min-width: 0; flex: 1; }
+  .hud__team--r { justify-content: flex-end; }
+  .hud__name { max-width: none; flex: 1; min-width: 0; font-size: 12px; }
+  .hud__pause { width: 48px; height: 48px; }
+  .hud__turbo { top: calc(max(8px, var(--safe-t)) + 64px); }
+  .hud__rotate { top: calc(max(8px, var(--safe-t)) + 86px); }
+  .hud__banner { top: calc(max(8px, var(--safe-t)) + 108px) !important; }
+}
+
+/* Joystick fantôme : montre où poser le pouce tant que le joueur n'a pas encore bougé. */
+.touch__ghost { position: absolute; left: max(28px, var(--safe-l)); bottom: max(40px, calc(var(--safe-b) + 24px)); width: 120px; height: 120px; border-radius: 50%; border: 2px dashed rgba(244,233,216,.35); display: grid; place-items: center; pointer-events: none; transition: opacity .3s; }
+.touch__ghost::before { content: ''; width: 54px; height: 54px; border-radius: 50%; background: rgba(244,233,216,.22); animation: ghost-nudge 1.6s ease-in-out infinite; }
+.touch__ghost span { position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%); font-family: var(--chiffre); font-weight: 800; font-size: 12px; letter-spacing: 1px; color: rgba(244,233,216,.7); white-space: nowrap; }
+.touch--gaucher .touch__ghost { left: auto; right: max(28px, var(--safe-r)); }
+.touch__ghost.off { opacity: 0; }
+@keyframes ghost-nudge { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(26px, -10px); } 60% { transform: translate(-22px, 12px); } }
+@media (prefers-reduced-motion: reduce) { .touch__ghost::before { animation: none; } }
+
+/* En paysage, les annonces (ATTAQUE, DÉFENSE…) passent en bas de l'écran : elles ne cachent plus le panier. */
+@media (orientation: landscape) {
+  .hud__banner { top: auto; bottom: calc(max(8px, var(--safe-b)) + 44px); }
+}
