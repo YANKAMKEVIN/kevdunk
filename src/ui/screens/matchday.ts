@@ -7,7 +7,9 @@ import { MAX_ROSTER, applyResult, crewTeam, isUnlocked, matchConfig, myTeam, ove
 import { venueBg } from '../art';
 import { avatar } from '../avatar';
 import { esc, toast } from '../dom';
-import { showTour, showVenue } from './tour';
+import { showTour, showVenue, star } from './tour';
+import { nextLine, sheet, verdictHead } from './verdict';
+import { nextReward } from '../../tour/praise';
 import { showTitle } from './title';
 
 export interface MatchHooks {
@@ -56,7 +58,8 @@ function intro(app: App, hooks: MatchHooks, cfg: MatchConfig, venue: Venue, onEn
   });
 }
 
-export function playTourMatch(app: App, hooks: MatchHooks, venueId: string): void {
+/** Match de tournée ; `back` : où revient « Retour » avant le coup d'envoi (fiche du toit par défaut). */
+export function playTourMatch(app: App, hooks: MatchHooks, venueId: string, back?: () => void): void {
   const v = venueById(venueId);
   if (!v) return;
   const cfg = matchConfig(app.tour, v, nextSeed(), app.settings.assist);
@@ -65,43 +68,40 @@ export function playTourMatch(app: App, hooks: MatchHooks, venueId: string): voi
     const reward = applyResult(app.tour, v.id, sum);
     app.persist();
     showResult(app, hooks, v, s, sum, reward);
-  }, () => showVenue(app, v.id));
-}
-
-function statTable(s: MatchState): string {
-  const rows = s.players
-    .map((p) => `<tr class="${p.team === 0 ? 'mine' : ''}"><td>${esc(p.def.nick)}</td><td>${p.stats.pts}</td><td>${p.stats.fgm}/${p.stats.fga}</td><td>${p.stats.reb}</td><td>${p.stats.ast}</td><td>${p.stats.stl}</td><td>${p.stats.blk}</td></tr>`)
-    .join('');
-  return `<table class="stats"><thead><tr><th></th><th>Pts</th><th>Tirs</th><th>Reb</th><th>PD</th><th>Int</th><th>Ctr</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }, back ?? (() => showVenue(app, v.id)));
 }
 
 function showResult(app: App, hooks: MatchHooks, v: Venue, s: MatchState, sum: MatchSummary, r: Reward): void {
   app.sound.startMusic();
   const mvp = playerById(sum.mvp);
+  const prog = progressOf(app.tour, v.id);
+  const stars = v.challenges
+    .map((c, i) => `<li class="${prog.stars[i] ? 'done' : ''}">${star(prog.stars[i])}${esc(c.label)}${r.newStars.includes(i) ? ' <span class="chip chip--gold">Nouveau !</span>' : ''}</li>`)
+    .join('');
+  const main = sum.won ? (r.canRecruit ? 'to-recruit' : 'result-continue') : 'result-rematch';
+  const cls = (act: string): string => (act === main ? 'btn btn--main' : 'btn btn--ghost');
   app.show(
     'result',
     () => `
     <div class="screen screen--page screen--result ${sum.won ? 'won' : 'lost'}">
-      <div class="result__head">
-        <div class="result__verdict" data-testid="verdict">${sum.won ? (r.crowned ? 'ROI DES TOITS !' : 'VICTOIRE') : 'DÉFAITE'}</div>
-        <div class="result__score" data-testid="final-score">${sum.my} – ${sum.opp}</div>
-        <div class="muted">${esc(v.name)} · contre ${esc(v.crew)}</div>
-      </div>
-      <div class="cols">
-        <section class="panel">
-          <h2 class="h3">Gains</h2>
+      ${verdictHead(s, sum, `${v.name} · contre ${v.crew}`, r.crowned)}
+      ${
+        sum.won
+          ? `<section class="panel enter" style="--i:4">
           <div class="reward"><b class="orange">+${r.respect}</b> respect</div>
-          <ul class="goals">${v.challenges.map((c, i) => `<li class="${progressOf(app.tour, v.id).stars[i] ? 'done' : ''}"><i class="star ${progressOf(app.tour, v.id).stars[i] ? 'on' : ''}">★</i>${esc(c.label)}${r.newStars.includes(i) ? ' <span class="chip chip--orange">Nouveau !</span>' : ''}</li>`).join('')}</ul>
+          <ul class="goals">${stars}</ul>
           ${mvp ? `<div class="mvp"><img src="${avatar(mvp, s.cfg.teams[0].colors, 96)}" alt=""/><div><span class="muted small">Joueur du match</span><b>${esc(mvp.nick)}</b></div></div>` : ''}
-          ${r.firstWin && VENUES[VENUES.indexOf(v) + 1] ? `<p class="small">Nouveau toit débloqué : <b>${esc(VENUES[VENUES.indexOf(v) + 1]!.name)}</b>.</p>` : ''}
-        </section>
-        <section class="panel"><h2 class="h3">Feuille de match</h2>${statTable(s)}</section>
+        </section>`
+          : `<div class="reward reward--small enter" style="--i:4"><b class="orange">+${r.respect}</b> respect quand même</div>`
+      }
+      ${nextLine(nextReward(v, sum, r, prog), 5)}
+      <div class="row center result__actions enter" style="--i:4">
+        ${r.canRecruit ? `<button class="${cls('to-recruit')}" data-act="to-recruit" data-testid="to-recruit">Recruter chez ${esc(v.crew)}</button>` : ''}
+        ${sum.won ? '' : `<button class="${cls('result-rematch')}" data-act="result-rematch" data-testid="result-rematch">Revanche</button>`}
+        <button class="${cls('result-continue')}" data-act="result-continue" data-testid="result-continue">Continuer</button>
+        ${sum.won ? `<button class="btn btn--ghost" data-act="result-rematch" data-testid="result-rematch">Rejouer</button>` : ''}
       </div>
-      <div class="row center">
-        ${r.canRecruit ? `<button class="btn btn--main" data-act="to-recruit" data-testid="to-recruit">Recruter chez ${esc(v.crew)}</button>` : ''}
-        <button class="btn ${r.canRecruit ? 'btn--ghost' : 'btn--main'}" data-act="result-continue" data-testid="result-continue">Continuer</button>
-        <button class="btn btn--ghost" data-act="result-rematch" data-testid="result-rematch">Rejouer</button>
-      </div>
+      ${sheet(s, 5)}
     </div>`,
   );
   app.on('result-continue', () => showTour(app));
@@ -197,9 +197,10 @@ export function showQuick(app: App, hooks: MatchHooks): void {
       app.show(
         'result',
         () => `<div class="screen screen--page screen--result ${sum.won ? 'won' : 'lost'}">
-          <div class="result__head"><div class="result__verdict" data-testid="verdict">${sum.won ? 'VICTOIRE' : 'DÉFAITE'}</div><div class="result__score" data-testid="final-score">${sum.my} – ${sum.opp}</div><div class="muted">Match rapide · ${esc(v.name)}</div></div>
-          <section class="panel">${statTable(s)}</section>
-          <div class="row center"><button class="btn btn--main" data-act="go-quick" data-testid="result-continue">Continuer</button><button class="btn btn--ghost" data-act="go-title">Menu</button></div>
+          ${verdictHead(s, sum, `Match rapide · ${v.name}`)}
+          ${nextLine(sum.won ? 'Choisissez un autre crew, ou montez la barre à 21 points.' : `Revanche en un toucher : ${v.crew} vous attend.`, 5)}
+          <div class="row center result__actions enter" style="--i:4"><button class="btn btn--main" data-act="go-quick" data-testid="result-continue">Continuer</button><button class="btn btn--ghost" data-act="go-title">Menu</button></div>
+          ${sheet(s, 5)}
         </div>`,
       );
     }, () => showQuick(app, hooks));
