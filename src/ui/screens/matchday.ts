@@ -27,8 +27,32 @@ function teamBlock(t: TeamDef): string {
   </div>`;
 }
 
-/** Écran d'avant-match puis lancement. */
-function intro(app: App, hooks: MatchHooks, cfg: MatchConfig, venue: Venue, onEnd: (s: MatchState) => void, back: () => void): void {
+/**
+ * Le tout premier match part sans écran d'avant-match : le joueur arrive sur le terrain en un toucher
+ * depuis l'accueil. Ensuite, l'écran VS présente l'adversaire avant le coup d'envoi.
+ */
+export const skipIntro = (matchesPlayed: number, fromTitle: boolean): boolean => fromTitle && matchesPlayed === 0;
+
+/** Écran d'avant-match (sauf au tout premier match, voir `skipIntro`) puis lancement. */
+function intro(app: App, hooks: MatchHooks, cfg: MatchConfig, venue: Venue, onEnd: (s: MatchState) => void, back: () => void, direct = false): void {
+  const tipoff = (): void => {
+    const runner = new MatchRunner(app, hooks.canvas, cfg, venue, {
+      onEnd: (s) => {
+        hooks.setRunner(null);
+        onEnd(s);
+      },
+      onQuit: () => {
+        hooks.setRunner(null);
+        back();
+      },
+    });
+    hooks.setRunner(runner);
+    runner.start();
+  };
+  if (direct) {
+    tipoff();
+    return;
+  }
   app.show(
     'intro',
     () => `
@@ -42,24 +66,14 @@ function intro(app: App, hooks: MatchHooks, cfg: MatchConfig, venue: Venue, onEn
     </div>`,
   );
   app.on('intro-back', () => back());
-  app.on('tipoff', () => {
-    const runner = new MatchRunner(app, hooks.canvas, cfg, venue, {
-      onEnd: (s) => {
-        hooks.setRunner(null);
-        onEnd(s);
-      },
-      onQuit: () => {
-        hooks.setRunner(null);
-        back();
-      },
-    });
-    hooks.setRunner(runner);
-    runner.start();
-  });
+  app.on('tipoff', tipoff);
 }
 
-/** Match de tournée ; `back` : où revient « Retour » avant le coup d'envoi (fiche du toit par défaut). */
-export function playTourMatch(app: App, hooks: MatchHooks, venueId: string, back?: () => void): void {
+/**
+ * Match de tournée ; `back` : où revient « Retour » avant le coup d'envoi (fiche du toit par défaut).
+ * `fromTitle` : lancé par le gros bouton « Jouer » de l'accueil.
+ */
+export function playTourMatch(app: App, hooks: MatchHooks, venueId: string, back?: () => void, fromTitle = false): void {
   const v = venueById(venueId);
   if (!v) return;
   const cfg = matchConfig(app.tour, v, nextSeed(), app.settings.assist);
@@ -68,7 +82,7 @@ export function playTourMatch(app: App, hooks: MatchHooks, venueId: string, back
     const reward = applyResult(app.tour, v.id, sum);
     app.persist();
     showResult(app, hooks, v, s, sum, reward);
-  }, back ?? (() => showVenue(app, v.id)));
+  }, back ?? (() => showVenue(app, v.id)), skipIntro(app.tour.stats.matches, fromTitle));
 }
 
 function showResult(app: App, hooks: MatchHooks, v: Venue, s: MatchState, sum: MatchSummary, r: Reward): void {

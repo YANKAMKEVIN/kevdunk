@@ -143,17 +143,12 @@ async function main() {
     await page.screenshot({ path: `${OUT}/grille-1-accueil.png` });
     overhead += Date.now() - tShot0;
 
-    // Nouveau joueur : « Jouer » puis « Check ! », et le match est lancé.
+    // Nouveau joueur : « Jouer », et le match est lancé (pas d'écran VS au tout premier match).
     let taps = 0;
     await page.locator('[data-testid=play-next]').tap();
     taps++;
-    await waitScreen(page, 'intro');
-    await settle(page);
-    await screenOk(page, 'avant-match');
-    await page.locator('[data-testid=tipoff]').tap();
-    taps++;
     await waitScreen(page, 'match');
-    check(taps <= 2, `${taps} touchers entre l'accueil et le terrain (2 au plus)`);
+    check(taps === 1, `${taps} toucher entre l'accueil et le terrain (1 attendu, sans écran VS)`);
 
     // Main fantôme sur le joystick, terrain assombri, touchers qui passent à travers.
     const hand = page.locator('[data-testid=guide-hand]');
@@ -200,8 +195,10 @@ async function main() {
     await waitScreen(page, 'title');
     await settle(page);
     await page.locator('[data-testid=play-next]').tap();
+    // À partir du deuxième match, l'écran VS présente l'adversaire.
     await waitScreen(page, 'intro');
     await settle(page);
+    await screenOk(page, 'avant-match');
     await page.locator('[data-testid=tipoff]').tap();
     await page.waitForFunction(() => window.__kevdunk.match()?.phase === 'live', null, { timeout: 10000 });
     await page.waitForTimeout(500);
@@ -225,8 +222,6 @@ async function main() {
     await p3.goto(BASE);
     await waitScreen(p3, 'title');
     await p3.locator('[data-testid=play-next]').tap();
-    await waitScreen(p3, 'intro');
-    await p3.locator('[data-testid=tipoff]').tap();
     await p3.waitForFunction(() => window.__kevdunk.match()?.phase === 'live', null, { timeout: 10000 });
     await p3.evaluate(() => window.__kevdunk.simulateRest());
     await waitScreen(p3, 'result');
