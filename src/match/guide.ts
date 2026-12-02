@@ -37,6 +37,6 @@ export const HAND_PATH =
 
 /** Consigne affichée avec la main, au doigt ou au clavier. */
 export function guideText(step: Exclude<GuideStep, null>, touch: boolean): string {
-  if (step === 'bouger') return touch ? 'Glissez le pouce pour bouger' : 'Flèches ou ZQSD pour bouger';
-  return touch ? 'Maintenez Tir, relâchez dans le bleu' : 'Maintenez K, relâchez dans le bleu';
+  if (step === 'bouger') return touch ? 'Glisse le pouce pour bouger' : 'Flèches ou ZQSD pour bouger';
+  return touch ? 'Maintiens Tir, relâche dans le bleu' : 'Maintiens K, relâche dans le bleu';
 }

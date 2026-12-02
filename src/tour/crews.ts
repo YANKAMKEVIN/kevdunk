@@ -135,7 +135,7 @@ export const VENUES: readonly Venue[] = [
   },
   {
     id: 'sommet', name: 'Le Sommet', place: 'Toit de la tour Éclipse, 312 mètres', crew: 'La Couronne',
-    blurb: 'Au-dessus des nuages, sous les projecteurs. Battez La Couronne pour régner sur les toits.',
+    blurb: 'Au-dessus des nuages, sous les projecteurs. Bats La Couronne pour régner sur les toits.',
     colors: { primary: '#ffcf4a', secondary: '#14121a', accent: '#fff4d6' },
     sky: ['#1a1a4a', '#0c0c28', '#030310'], neon: '#ffcf4a', target: 21, level: 8,
     challenges: [C('win', 0, 'Gagner le match'), C('margin', 8, 'Gagner de 8 points ou plus'), C('perfect', 8, 'Réussir 8 relâches parfaites')],

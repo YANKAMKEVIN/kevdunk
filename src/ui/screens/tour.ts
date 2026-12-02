@@ -83,7 +83,7 @@ export function registerTour(app: App, hooks: TourHooks): void {
   app.on('open-venue', (el) => showVenue(app, el.dataset.id ?? ''));
   app.on('locked', () => {
     app.sound.error();
-    toast('Battez le crew du toit précédent pour débloquer celui-ci.');
+    toast('Bats le crew du toit précédent pour débloquer celui-ci.');
   });
   app.on('play-venue', (el) => hooks.play(el.dataset.id ?? ''));
   app.on('new-season', () => {

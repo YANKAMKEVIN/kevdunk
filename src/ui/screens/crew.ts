@@ -32,7 +32,7 @@ export function showCrew(app: App, back: () => void): void {
         <button class="btn btn--ghost btn--small" data-act="crew-back" data-testid="back">Retour</button>
         <div><h1 class="h1">Mon crew</h1><div class="muted">${t.roster.length}/${MAX_ROSTER} joueurs · <b class="orange" data-testid="respect">${t.respect}</b> respect</div></div>
       </header>
-      <p class="muted small">Touchez un joueur pour le voir et l’entraîner. Les trois titulaires (★) jouent les matchs.</p>
+      <p class="muted small">Touche un joueur pour le voir et l’entraîner. Les trois titulaires (★) jouent les matchs.</p>
       <div class="roster">
         ${t.roster
           .map((o) => {
@@ -74,14 +74,14 @@ export function showCrew(app: App, back: () => void): void {
       showCrew(app, back);
     } else {
       app.sound.error();
-      toast('Pas assez de respect : gagnez des matchs et des étoiles.');
+      toast('Pas assez de respect : gagne des matchs et des étoiles.');
     }
   });
   app.on('crew-starter', (el) => {
     const id = el.dataset.id ?? '';
     let lineup = t.lineup.slice();
     if (lineup.includes(id)) {
-      toast('Choisissez le remplaçant : touchez l’étoile d’un joueur sur le banc.');
+      toast('Choisis le remplaçant : touche l’étoile d’un joueur sur le banc.');
       app.ui.swapOut = id;
       return;
     }

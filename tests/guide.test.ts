@@ -62,7 +62,7 @@ describe('premier geste guidé : avancée', () => {
     expect(guideAdvance(s, GUIDE_DONE, input({ moveX: 1 }), events)).toBe(GUIDE_DONE);
   });
   it('consignes en français, au doigt et au clavier ; main dessinée dans sa boîte', () => {
-    expect(guideText('bouger', true)).toBe('Glissez le pouce pour bouger');
+    expect(guideText('bouger', true)).toBe('Glisse le pouce pour bouger');
     expect(guideText('tirer', false)).toContain('K');
     expect(HAND_PATH.startsWith('M')).toBe(true);
   });

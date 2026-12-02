@@ -92,7 +92,7 @@ export function registerTitle(app: App, hooks: TitleHooks): void {
     } catch {
       const area = app.root.querySelector<HTMLTextAreaElement>('[data-testid=save-text]');
       if (area) area.value = text;
-      toast('Copiez le texte affiché');
+      toast('Copie le texte affiché');
     }
   });
   app.on('opt-import', () => {
@@ -145,14 +145,14 @@ export function showOptions(app: App): void {
           <h2 class="h3">Sauvegarde</h2>
           <p class="muted small">Temps de jeu : ${fmtTime(app.save.playTime)} · version ${app.save.version}</p>
           <div class="row"><button class="btn btn--small" data-act="opt-export">Exporter</button><button class="btn btn--small btn--ghost" data-act="opt-import">Importer</button></div>
-          <textarea class="save-text" data-testid="save-text" placeholder="Collez ici une sauvegarde exportée"></textarea>
+          <textarea class="save-text" data-testid="save-text" placeholder="Colle ici une sauvegarde exportée"></textarea>
           <button class="btn btn--small btn--danger" data-act="opt-reset" data-testid="opt-reset">Effacer la tournée</button>
         </section>
         <section class="panel">
           <h2 class="h3">Commandes</h2>
           <p class="small">Clavier : ZQSD ou flèches pour bouger, <b>K</b> ou <b>Espace</b> pour tirer (maintenir, relâcher dans la zone bleue) ou contrer, <b>J</b> pour passer ou voler, <b>Maj</b> pour le turbo, <b>L</b> pour changer de défenseur, <b>Échap</b> pour la pause.</p>
           <p class="small">Tactile : joystick sous le pouce gauche, boutons à droite. Manette : stick, A tir, X passe, gâchettes turbo, Y changer.</p>
-          <p class="small muted">Règle de la rue : après un rebond défensif ou une interception, sortez la balle derrière l’arc avant de marquer. Un panier derrière l’arc vaut 2 points, les autres 1.</p>
+          <p class="small muted">Règle de la rue : après un rebond défensif ou une interception, sors la balle derrière l’arc avant de marquer. Un panier derrière l’arc vaut 2 points, les autres 1.</p>
         </section>
       </div>
     </div>`,

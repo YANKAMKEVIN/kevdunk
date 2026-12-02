@@ -48,20 +48,20 @@ export function lossReason(sum: MatchSummary, opp: { blk: number; stl: number })
   const gap = sum.opp - sum.my;
   const pct = t.fga > 0 ? t.fgm / t.fga : 0;
   if (t.fga >= 4 && pct < 0.35) return `${t.fgm} tirs réussis sur ${t.fga} : relâchez quand la jauge passe dans le bleu.`;
-  if (opp.blk >= 3) return `${pl(opp.blk, 'tir contré', 'tirs contrés')} : éloignez-vous du défenseur avant de tirer.`;
-  if (opp.stl >= 3) return `${pl(opp.stl, 'balle volée', 'balles volées')} : passez avant que le défenseur ne colle.`;
-  if (t.fga < 4) return `Seulement ${pl(t.fga, 'tir tenté', 'tirs tentés')} : osez tirer avant la fin des 14 secondes.`;
-  return `Ils ont atteint ${sum.opp} points les premiers : il vous manquait ${pl(gap, 'point', 'points')}.`;
+  if (opp.blk >= 3) return `${pl(opp.blk, 'tir contré', 'tirs contrés')} : éloigne-toi du défenseur avant de tirer.`;
+  if (opp.stl >= 3) return `${pl(opp.stl, 'balle volée', 'balles volées')} : passe avant que le défenseur ne colle.`;
+  if (t.fga < 4) return `Seulement ${pl(t.fga, 'tir tenté', 'tirs tentés')} : ose tirer avant la fin des 14 secondes.`;
+  return `Ils ont atteint ${sum.opp} points les premiers : il te manquait ${pl(gap, 'point', 'points')}.`;
 }
 
 /** Ce qui attend le joueur : affiché en dernier. */
 export function nextReward(v: Venue, sum: MatchSummary, r: Reward, prog: VenueProgress): string {
   const next = VENUES[VENUES.indexOf(v) + 1];
-  if (!sum.won) return `Revanche en un toucher : ${v.crew} vous attend.`;
-  if (r.crowned) return 'La Couronne est à vous : une nouvelle saison, plus dure, vous attend.';
-  if (r.canRecruit) return `Recrutez un joueur chez ${v.crew}${r.firstWin && next ? `, puis direction ${next.name}` : ''}.`;
+  if (!sum.won) return `Revanche en un toucher : ${v.crew} t’attend.`;
+  if (r.crowned) return 'La Couronne est à toi : une nouvelle saison, plus dure, t’attend.';
+  if (r.canRecruit) return `Recrute un joueur chez ${v.crew}${r.firstWin && next ? `, puis direction ${next.name}` : ''}.`;
   if (r.firstWin && next) return `Toit suivant débloqué : ${next.name}.`;
   const missing = v.challenges.findIndex((_, i) => !prog.stars[i]);
   if (missing >= 0) return `Prochaine étoile : ${v.challenges[missing]!.label.toLowerCase()}.`;
-  return next ? `Trois étoiles ici. Cap sur ${next.name}.` : 'Trois étoiles sur le Sommet : la saison suivante vous attend.';
+  return next ? `Trois étoiles ici. Cap sur ${next.name}.` : 'Trois étoiles sur le Sommet : la saison suivante t’attend.';
 }
