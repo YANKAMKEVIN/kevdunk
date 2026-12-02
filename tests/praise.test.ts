@@ -41,16 +41,16 @@ describe('la défaite dit pourquoi, en une phrase', () => {
     expect(lossReason(sum(false, 4, 11, { fga: 15, fgm: 3 }), { blk: 0, stl: 0 })).toContain('relâchez quand la jauge passe dans le bleu');
     expect(lossReason(sum(false, 8, 11), { blk: 4, stl: 0 })).toContain('4 tirs contrés');
     expect(lossReason(sum(false, 8, 11), { blk: 0, stl: 3 })).toContain('3 balles volées');
-    expect(lossReason(sum(false, 2, 11, { fga: 2, fgm: 2 }), { blk: 0, stl: 0 })).toContain('osez tirer');
-    expect(lossReason(sum(false, 9, 11), { blk: 1, stl: 1 })).toBe('Ils ont atteint 11 points les premiers : il vous manquait 2 points.');
+    expect(lossReason(sum(false, 2, 11, { fga: 2, fgm: 2 }), { blk: 0, stl: 0 })).toContain('ose tirer');
+    expect(lossReason(sum(false, 9, 11), { blk: 1, stl: 1 })).toBe('Ils ont atteint 11 points les premiers : il te manquait 2 points.');
   });
 });
 
 describe('la suite, affichée en dernier', () => {
   it('revanche, couronne, recrutement, toit débloqué, prochaine étoile, cap suivant', () => {
-    expect(nextReward(garage, sum(false, 8, 11), reward(), prog([false, false, false]))).toBe('Revanche en un toucher : Les Mécanos vous attend.');
+    expect(nextReward(garage, sum(false, 8, 11), reward(), prog([false, false, false]))).toBe('Revanche en un toucher : Les Mécanos t’attend.');
     expect(nextReward(VENUES[7]!, sum(true, 21, 15), reward({ crowned: true }), prog([true, false, false]))).toContain('Couronne');
-    expect(nextReward(garage, sum(true, 11, 5), reward({ canRecruit: true, firstWin: true }), prog([true, true, false]))).toBe(`Recrutez un joueur chez Les Mécanos, puis direction ${VENUES[1]!.name}.`);
+    expect(nextReward(garage, sum(true, 11, 5), reward({ canRecruit: true, firstWin: true }), prog([true, true, false]))).toBe(`Recrute un joueur chez Les Mécanos, puis direction ${VENUES[1]!.name}.`);
     expect(nextReward(garage, sum(true, 11, 5), reward({ firstWin: true }), prog([true, true, false]))).toBe(`Toit suivant débloqué : ${VENUES[1]!.name}.`);
     expect(nextReward(garage, sum(true, 11, 5), reward(), prog([true, true, false]))).toBe('Prochaine étoile : réussir 2 dunks.');
     expect(nextReward(garage, sum(true, 11, 5), reward(), prog([true, true, true]))).toContain('Cap sur');

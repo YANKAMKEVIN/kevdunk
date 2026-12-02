@@ -138,7 +138,7 @@ export class ContestRunner {
       <div class="hud__board hud__board--contest"><div class="hud__mid"><span class="hud__target">Concours</span><span class="hud__score" data-testid="contest-score">${c.score}</span></div><div class="hud__mid"><span class="hud__target">Temps</span><span class="hud__clock ${c.time < 10 ? 'alerte' : ''}">${Math.ceil(c.time)}</span></div></div>
       <div class="racks">${racks}</div>
       <div class="hud__banner ${c.phase === 'ready' ? 'on' : ''}">${c.phase === 'ready' ? 'PRÊT ?' : ''}</div>
-      <div class="hud__help">${isTouchDevice() ? 'Maintenez TIR, relâchez dans la zone bleue.' : 'Maintenez K ou Espace, relâchez dans la zone bleue. Ballon doré = 2 points.'}</div>`;
+      <div class="hud__help">${isTouchDevice() ? 'Maintiens TIR, relâche dans la zone bleue.' : 'Maintiens K ou Espace, relâche dans la zone bleue. Ballon doré = 2 points.'}</div>`;
   }
 
   private finish(): void {

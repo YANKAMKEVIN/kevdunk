@@ -82,7 +82,7 @@ export class MatchRunner {
       <div class="hud__banner" data-testid="banner"></div>
       <div class="hud__turbo"><div class="hud__turbo-fill"></div><span>TURBO</span></div>
       <button class="hud__pause" data-testid="pause" aria-label="Pause">II</button>
-      <div class="hud__rotate">Tournez le téléphone pour un terrain plus grand</div>
+      <div class="hud__rotate">Tourne le téléphone pour un terrain plus grand</div>
       <div class="hud__help">${isTouchDevice() ? '' : 'ZQSD / flèches : bouger · K/Espace : tir (relâcher dans la zone bleue) / contre · J : passe / vol · Maj : turbo · L : changer · Échap : pause'}</div>
       <div class="hud__pausebox" data-testid="pausebox" hidden>
         <h2>Pause</h2>
@@ -253,7 +253,7 @@ export class MatchRunner {
     const offense = human !== null && s.possession === human;
     let banner = '';
     if (s.phase === 'over') banner = s.winner === human ? 'VICTOIRE !' : human === null ? 'FIN DU MATCH' : 'DÉFAITE';
-    else if (s.phase === 'check') banner = offense ? 'À VOUS' : 'DÉFENSE';
+    else if (s.phase === 'check') banner = offense ? 'À TOI' : 'DÉFENSE';
     else if (s.suddenDeath) banner = 'PANIER EN OR';
     else if (s.needsClear && offense) banner = 'SORS LA BALLE DERRIÈRE L’ARC';
     const key = `${s.score[0]}|${s.score[1]}|${Math.ceil(s.shotClock)}|${banner}|${ctrl ? Math.round(ctrl.turbo * 20) : 0}|${this.paused}|${ctrl?.fireT ? 1 : 0}`;

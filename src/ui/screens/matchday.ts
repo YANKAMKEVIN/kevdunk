@@ -119,7 +119,7 @@ export function showRecruit(app: App, v: Venue): void {
     () => `
     <div class="screen screen--page">
       <header class="page__head"><h1 class="h1">Recrutement</h1></header>
-      <p>Battu, ${esc(v.crew)} vous laisse choisir un joueur. ${full ? 'Votre effectif est plein : choisissez aussi qui libérer.' : ''}</p>
+      <p>Battu, ${esc(v.crew)} te laisse choisir un joueur. ${full ? 'Ton effectif est plein : choisis aussi qui libérer.' : ''}</p>
       <div class="crew-row">
         ${crew.players
           .map((p) => {
@@ -149,7 +149,7 @@ export function showRecruit(app: App, v: Venue): void {
     if (recruit(t, v.id, id, release)) {
       app.ui.recruitPick = undefined;
       app.persist();
-      toast(`${playerById(id)?.nick ?? id} rejoint votre crew !`, 'bonne');
+      toast(`${playerById(id)?.nick ?? id} rejoint ton crew !`, 'bonne');
       showTour(app);
     } else app.sound.error();
   };
@@ -198,7 +198,7 @@ export function showQuick(app: App, hooks: MatchHooks): void {
         'result',
         () => `<div class="screen screen--page screen--result ${sum.won ? 'won' : 'lost'}">
           ${verdictHead(s, sum, `Match rapide · ${v.name}`)}
-          ${nextLine(sum.won ? 'Choisissez un autre crew, ou montez la barre à 21 points.' : `Revanche en un toucher : ${v.crew} vous attend.`, 5)}
+          ${nextLine(sum.won ? 'Choisis un autre crew, ou monte la barre à 21 points.' : `Revanche en un toucher : ${v.crew} t’attend.`, 5)}
           <div class="row center result__actions enter" style="--i:4"><button class="btn btn--main" data-act="go-quick" data-testid="result-continue">Continuer</button><button class="btn btn--ghost" data-act="go-title">Menu</button></div>
           ${sheet(s, 5)}
         </div>`,
