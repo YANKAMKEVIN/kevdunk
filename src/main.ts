@@ -29,7 +29,7 @@ function openContest(): void {
 }
 
 registerTitle(app, {
-  play: (id) => (id ? playTourMatch(app, matchHooks, id, () => showTitle(app)) : showTour(app)),
+  play: (id) => (id ? playTourMatch(app, matchHooks, id, () => showTitle(app), true) : showTour(app)),
   tour: () => showTour(app),
   quick: () => showQuick(app, matchHooks),
   contest: openContest,
