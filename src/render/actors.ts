@@ -1,6 +1,7 @@
 import { COURT, TUNING } from '../match/constants';
 import type { MPlayer, TeamColors } from '../match/types';
 import { INK, shade } from './backdrop';
+import { plier, poseOf, trainee } from './pose';
 import { project, type Camera } from './projection';
 
 export interface PlayerVisual {
@@ -8,6 +9,8 @@ export interface PlayerVisual {
   controlled: boolean;
   humanTeam: boolean;
   holder: boolean;
+  /** L'autre équipe a le ballon. */
+  defending?: boolean;
   time: number;
   neon: string;
 }
@@ -21,26 +24,51 @@ export function drawShadow(g: CanvasRenderingContext2D, c: Camera, x: number, y:
   g.fill();
 }
 
-/** Joueur stylisé, cerné d'encre, éclairé en contre-jour néon. */
+/** Trait cerné d'encre passant par les points donnés (membre articulé). */
+function membre(g: CanvasRenderingContext2D, pts: readonly number[], w: number, outline: number, color: string): void {
+  g.beginPath();
+  g.moveTo(pts[0]!, pts[1]!);
+  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i]!, pts[i + 1]!);
+  g.strokeStyle = INK;
+  g.lineWidth = w + outline * 2;
+  g.stroke();
+  g.strokeStyle = color;
+  g.lineWidth = w;
+  g.stroke();
+}
+
+/** Joueur articulé (genoux, coudes, mains), cerné d'encre, éclairé en contre-jour néon. */
 export function drawPlayer(g: CanvasRenderingContext2D, c: Camera, p: MPlayer, v: PlayerVisual): void {
   const foot = project(c, p.pos.x, p.pos.y, 0);
   const s = foot.s;
   const look = p.def.look;
   const H = look.height * s * 0.92;
   const lift = p.z * s;
-  const fx = foot.x;
-  const fy = foot.y - lift;
   const outline = Math.max(1, s * 0.035);
   const speed = Math.hypot(p.vel.x, p.vel.y);
-  const phase = v.time * (6 + speed * 1.6) + p.idx;
-  const swing = p.z > 0.05 ? 0.4 : Math.sin(phase) * Math.min(1, speed / 3);
   const back = Math.sin(p.facing) < -0.2;
   const side = Math.cos(p.facing) >= 0 ? 1 : -1;
+  const pose = poseOf({
+    action: p.action,
+    speed,
+    moveX: speed > 0.4 ? Math.max(-1, Math.min(1, (p.vel.x / speed) * 1.4)) : 0,
+    z: p.z,
+    side,
+    holder: v.holder,
+    defending: v.defending === true,
+    phase: v.time * (6 + speed * 1.6) + p.idx,
+    time: v.time + p.idx * 0.7,
+  });
+  const fx = foot.x;
+  const ground = foot.y - lift;
+  const fy = ground - pose.hop * H;
   const bodyW = H * 0.27;
-  const hipY = fy - H * 0.46;
-  const shoulderY = fy - H * 0.8;
+  const hipY = fy - H * (0.46 - pose.crouch);
+  const shoulderY = fy - H * (0.8 - pose.crouch);
+  const sx0 = fx + pose.lean * H;
   const headR = H * 0.085;
-  const headY = shoulderY - headR * 1.25;
+  const headX = fx + pose.lean * H * 1.25;
+  const headY = shoulderY - headR * 1.25 + pose.head * H;
 
   // Repère du joueur contrôlé.
   if (v.controlled) {
@@ -59,25 +87,29 @@ export function drawPlayer(g: CanvasRenderingContext2D, c: Camera, p: MPlayer, v
   }
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  // Jambes.
-  const legW = bodyW * 0.32;
-  for (const k of [-1, 1]) {
-    const off = k * bodyW * 0.22;
-    const kick = k * swing * H * 0.08;
-    g.strokeStyle = INK;
-    g.lineWidth = legW + outline * 2;
-    g.beginPath();
-    g.moveTo(fx + off, hipY);
-    g.lineTo(fx + off + kick, fy - H * 0.03);
-    g.stroke();
-    g.strokeStyle = look.skin;
+  // Jambes : cuisse et tibia, genou placé par la posture ; chaussure pointée vers l'extérieur.
+  const legW = bodyW * 0.3;
+  const os = H * 0.222;
+  const air = p.z > 0.05;
+  for (const k of [-1, 1] as const) {
+    const f = k === -1 ? pose.footL : pose.footR;
+    const hx = fx + k * bodyW * 0.22;
+    const tx = fx + f.dx * H;
+    const ty = (air ? fy : ground) - f.dy * H - H * 0.03;
+    const j = plier(hx, hipY, tx, ty, os, os, pose.lean !== 0 ? -Math.sign(pose.lean) : -k);
+    membre(g, [hx, hipY, j.jx, j.jy, j.ex, j.ey], legW, outline, look.skin);
+    // Chaussette et chaussure.
+    g.strokeStyle = '#f4e9d8';
     g.lineWidth = legW;
+    g.beginPath();
+    g.moveTo(j.ex + (j.jx - j.ex) * 0.22, j.ey + (j.jy - j.ey) * 0.22);
+    g.lineTo(j.ex, j.ey);
     g.stroke();
     g.fillStyle = look.shoes;
     g.strokeStyle = INK;
     g.lineWidth = outline;
     g.beginPath();
-    g.ellipse(fx + off + kick, fy - H * 0.02, legW * 0.9, legW * 0.45, 0, 0, Math.PI * 2);
+    g.ellipse(j.ex + k * legW * 0.25, j.ey + H * 0.012, legW * 1.05, legW * 0.5, air ? k * 0.5 : 0, 0, Math.PI * 2);
     g.fill();
     g.stroke();
   }
@@ -88,69 +120,62 @@ export function drawPlayer(g: CanvasRenderingContext2D, c: Camera, p: MPlayer, v
   g.beginPath();
   g.moveTo(fx - bodyW * 0.48, hipY - H * 0.06);
   g.lineTo(fx + bodyW * 0.48, hipY - H * 0.06);
-  g.lineTo(fx + bodyW * 0.52, hipY + H * 0.14);
-  g.lineTo(fx - bodyW * 0.52, hipY + H * 0.14);
+  g.lineTo(fx + bodyW * 0.56, hipY + H * 0.13);
+  g.lineTo(fx + bodyW * 0.04, hipY + H * 0.13);
+  g.lineTo(fx, hipY + H * 0.07);
+  g.lineTo(fx - bodyW * 0.04, hipY + H * 0.13);
+  g.lineTo(fx - bodyW * 0.56, hipY + H * 0.13);
   g.closePath();
   g.fill();
   g.stroke();
-  // Bras (derrière ou devant selon le geste).
-  const armsUp = p.action === 'windup' || p.action === 'dunk' || p.action === 'jump' || p.action === 'celebrate';
-  const drawArm = (k: number): void => {
-    const sx = fx + k * bodyW * 0.5;
-    const sy = shoulderY + H * 0.03;
-    let hx = sx + k * H * 0.05;
-    let hy = sy + H * 0.3 + (k * swing * H * 0.04);
-    if (armsUp) {
-      hx = sx + k * H * 0.04;
-      hy = sy - H * 0.32;
-    } else if (p.action === 'steal' && k === side) {
-      hx = sx + k * H * 0.3;
-      hy = sy + H * 0.08;
-    } else if (v.holder && k === side) {
-      hx = sx + k * H * 0.14;
-      hy = sy + H * 0.36;
-    } else if (p.action === 'sulk') {
-      hy = sy + H * 0.34;
-      hx = sx;
-    }
+  // Bras : bras et avant-bras, coude placé par la posture, main ronde.
+  const armW = legW * 0.8;
+  const bras = H * 0.17;
+  const drawArm = (k: -1 | 1): void => {
+    const h = k === -1 ? pose.handL : pose.handR;
+    const ax = sx0 + k * bodyW * 0.52;
+    const ay = shoulderY + H * 0.035;
+    const j = plier(ax, ay, ax + h.dx * H - k * bodyW * 0.1, ay + h.dy * H, bras, bras, h.dy < 0 ? k : -k);
+    membre(g, [ax, ay, j.jx, j.jy, j.ex, j.ey], armW, outline, look.skin);
+    g.fillStyle = look.skin;
     g.strokeStyle = INK;
-    g.lineWidth = legW * 0.85 + outline * 2;
+    g.lineWidth = outline;
     g.beginPath();
-    g.moveTo(sx, sy);
-    g.lineTo(hx, hy);
-    g.stroke();
-    g.strokeStyle = look.skin;
-    g.lineWidth = legW * 0.85;
+    g.arc(j.ex, j.ey, armW * 0.62, 0, Math.PI * 2);
+    g.fill();
     g.stroke();
   };
   if (!back) {
     drawArm(-1);
     drawArm(1);
   }
-  // Maillot.
+  // Maillot : épaules larges, taille marquée, penché avec la course.
   g.fillStyle = v.colors.primary;
   g.strokeStyle = INK;
   g.lineWidth = outline;
   g.beginPath();
-  g.moveTo(fx - bodyW * 0.55, shoulderY);
-  g.lineTo(fx + bodyW * 0.55, shoulderY);
+  g.moveTo(sx0 - bodyW * 0.6, shoulderY);
+  g.lineTo(sx0 - bodyW * 0.22, shoulderY - H * 0.02);
+  g.quadraticCurveTo(sx0, shoulderY + H * 0.035, sx0 + bodyW * 0.22, shoulderY - H * 0.02);
+  g.lineTo(sx0 + bodyW * 0.6, shoulderY);
   g.lineTo(fx + bodyW * 0.46, hipY - H * 0.04);
   g.lineTo(fx - bodyW * 0.46, hipY - H * 0.04);
   g.closePath();
   g.fill();
   g.stroke();
+  // Liseré de couleur sur les côtés.
   g.strokeStyle = v.colors.accent;
   g.lineWidth = Math.max(1, outline * 1.2);
   g.beginPath();
-  g.moveTo(fx - bodyW * 0.52, shoulderY + H * 0.02);
-  g.lineTo(fx + bodyW * 0.52, shoulderY + H * 0.02);
+  g.moveTo(sx0 - bodyW * 0.5, shoulderY + H * 0.03);
+  g.lineTo(fx - bodyW * 0.4, hipY - H * 0.06);
   g.stroke();
   // Contre-jour néon.
   g.strokeStyle = v.neon;
   g.globalAlpha = 0.7;
   g.lineWidth = Math.max(1, outline);
   g.beginPath();
-  g.moveTo(fx + bodyW * 0.53, shoulderY + 1);
+  g.moveTo(sx0 + bodyW * 0.57, shoulderY + 1);
   g.lineTo(fx + bodyW * 0.45, hipY - H * 0.05);
   g.stroke();
   g.globalAlpha = 1;
@@ -160,37 +185,44 @@ export function drawPlayer(g: CanvasRenderingContext2D, c: Camera, p: MPlayer, v
     g.font = `${Math.round(H * (back ? 0.15 : 0.09))}px "Bebas Neue", Impact, sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(String(p.def.number), fx, shoulderY + H * (back ? 0.15 : 0.1));
+    g.fillText(String(p.def.number), (sx0 + fx) / 2, shoulderY + H * (back ? 0.15 : 0.1));
   }
   if (back) {
     drawArm(-1);
     drawArm(1);
   }
+  // Cou.
+  g.strokeStyle = look.skin;
+  g.lineWidth = headR * 0.7;
+  g.beginPath();
+  g.moveTo(sx0, shoulderY);
+  g.lineTo(headX, headY + headR * 0.6);
+  g.stroke();
   // Tête et cheveux.
   g.fillStyle = look.skin;
   g.strokeStyle = INK;
   g.lineWidth = outline;
   g.beginPath();
-  g.arc(fx, headY, headR, 0, Math.PI * 2);
+  g.arc(headX, headY, headR, 0, Math.PI * 2);
   g.fill();
   g.stroke();
-  drawHair(g, fx, headY, headR, look.hair, look.hairColor, back, outline);
+  drawHair(g, headX, headY, headR, look.hair, look.hairColor, back, outline);
   if (look.headband) {
     g.fillStyle = v.colors.accent;
-    g.fillRect(fx - headR, headY - headR * 0.45, headR * 2, headR * 0.32);
+    g.fillRect(headX - headR, headY - headR * 0.45, headR * 2, headR * 0.32);
   }
   if (!back && headR > 4) {
     g.fillStyle = INK;
-    g.fillRect(fx - headR * 0.4 + side * headR * 0.15, headY - headR * 0.05, Math.max(1, headR * 0.16), Math.max(1, headR * 0.22));
-    g.fillRect(fx + headR * 0.25 + side * headR * 0.15, headY - headR * 0.05, Math.max(1, headR * 0.16), Math.max(1, headR * 0.22));
+    g.fillRect(headX - headR * 0.4 + side * headR * 0.15, headY - headR * 0.05, Math.max(1, headR * 0.16), Math.max(1, headR * 0.22));
+    g.fillRect(headX + headR * 0.25 + side * headR * 0.15, headY - headR * 0.05, Math.max(1, headR * 0.16), Math.max(1, headR * 0.22));
   }
   if (v.controlled) {
     g.fillStyle = v.humanTeam ? '#ff6b1a' : '#29d3ff';
     const ty = headY - headR * 2.6;
     g.beginPath();
-    g.moveTo(fx - headR * 0.6, ty - headR * 0.6);
-    g.lineTo(fx + headR * 0.6, ty - headR * 0.6);
-    g.lineTo(fx, ty + headR * 0.2);
+    g.moveTo(headX - headR * 0.6, ty - headR * 0.6);
+    g.lineTo(headX + headR * 0.6, ty - headR * 0.6);
+    g.lineTo(headX, ty + headR * 0.2);
     g.closePath();
     g.fill();
   }
@@ -234,6 +266,24 @@ function drawHair(g: CanvasRenderingContext2D, x: number, y: number, r: number, 
   }
   g.fill();
   g.stroke();
+}
+
+/** Traînée du ballon en vol : sillage qui s'affine, orangé (ou enflammé quand le tireur est en feu). */
+export function drawBallTrail(g: CanvasRenderingContext2D, c: Camera, pts: readonly { x: number; y: number; z: number }[], kind: Parameters<typeof trainee>[0], feu: boolean): void {
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < pts.length - 1; i++) {
+    const t = trainee(kind, i, pts.length, feu);
+    if (!t) break;
+    const q = pts[i]!;
+    const p = project(c, q.x, q.y, q.z);
+    g.globalAlpha = t.alpha;
+    g.fillStyle = feu ? '#ffb340' : '#ff8a3d';
+    g.beginPath();
+    g.arc(p.x, p.y, Math.max(2, 0.13 * p.s) * t.r, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
 }
 
 /** Ballon orange avec coutures. */
