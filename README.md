@@ -19,6 +19,12 @@ Commandes : ZQSD/flèches, **K/Espace** tir ou contre, **J** passe ou vol, **Maj
 
 ![Avant / après sur mobile](docs/captures/mobile-avant-apres.webp)
 
+## Des joueurs qui bougent (1.4)
+
+- Les joueurs sont articulés : genoux, coudes et mains, avec une posture par geste. Foulée de course et buste penché, dribble main basse et bras de protection, défense jambes fléchies et bras larges, tir au-dessus de la tête, dunk bras tendu et genoux remontés, contre, interception en fente, joie bras en V.
+- Le ballon laisse un sillage en tir et en passe, plus vif quand le tireur est en feu.
+- Postures et cinématique inverse à deux os en fonctions pures (`src/render/pose.ts`), testées dans `tests/pose.test.ts`. Les règles du match ne changent pas.
+
 ## Appli Android
 
 L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevdunk/releases/latest/download/kevdunk.apk> (l'ouvrir, puis autoriser l'installation).

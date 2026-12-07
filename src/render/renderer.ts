@@ -1,7 +1,8 @@
 import { COURT } from '../match/constants';
 import type { MatchEvent, MatchState, MPlayer } from '../match/types';
 import type { Venue } from '../tour/crews';
-import { drawBackboard, drawBall, drawMeter, drawPlayer, drawRimBack, drawRimFront, drawShadow } from './actors';
+import { TRAINEE_POINTS } from './pose';
+import { drawBackboard, drawBall, drawBallTrail, drawMeter, drawPlayer, drawRimBack, drawRimFront, drawShadow } from './actors';
 import { drawStaticScene } from './court';
 import { Fx } from './fx';
 import { makeCamera, project, type Camera } from './projection';
@@ -24,6 +25,7 @@ export class Renderer {
   private dpr = 1;
   private time = 0;
   private wobble = 0;
+  private sillage: { x: number; y: number; z: number }[] = [];
   private venue: Venue | null = null;
   private painting: HTMLImageElement | null = null;
   quality: 'basse' | 'haute' = 'haute';
@@ -173,12 +175,20 @@ export class Renderer {
       items.push({
         y: p.pos.y,
         draw: () =>
-          drawPlayer(g, c, p, { colors: team.colors, controlled: p.idx === s.controlled && s.phase !== 'over', humanTeam: s.cfg.humanTeam === s.possession, holder: holder === p.idx, time: this.time, neon }),
+          drawPlayer(g, c, p, { colors: team.colors, controlled: p.idx === s.controlled && s.phase !== 'over', humanTeam: s.cfg.humanTeam === s.possession, holder: holder === p.idx, defending: p.team !== s.possession && s.phase === 'live', time: this.time, neon }),
       });
       if (p.fireT > 0 && Math.random() < (this.quality === 'basse' ? 0.2 : 0.6)) this.fx.flame(p.pos.x, p.pos.y, p.z + 0.3);
     }
     const nearHoop = Math.hypot(s.ball.pos.x - COURT.hoop.x, s.ball.pos.y - COURT.hoop.y) < 0.5 && s.ball.z > 2 && s.ball.z < 3.4;
     const ballY = s.ball.state.kind === 'net' || nearHoop ? COURT.hoop.y : s.ball.pos.y + 0.02;
+    // Sillage du ballon en tir et en passe.
+    const kind = s.ball.state.kind;
+    if (kind === 'shot' || kind === 'pass') {
+      this.sillage.push({ x: s.ball.pos.x, y: s.ball.pos.y, z: s.ball.z });
+      if (this.sillage.length > TRAINEE_POINTS) this.sillage.shift();
+    } else this.sillage.length = 0;
+    const feu = s.players.some((q) => q.fireT > 0 && q.team === s.possession);
+    if (this.quality !== 'basse') items.push({ y: ballY - 0.001, draw: () => drawBallTrail(g, c, this.sillage, kind, feu) });
     items.push({ y: ballY, draw: () => drawBall(g, c, s.ball.pos.x, s.ball.pos.y, s.ball.z, this.time * 8) });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
