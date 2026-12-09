@@ -1,4 +1,4 @@
-import { TUNING } from '../match/constants';
+import { COURT, TUNING } from '../match/constants';
 import { createMatch, simulateToEnd, stepMatch } from '../match/engine';
 import { NO_INPUT, type Input, type MatchConfig, type MatchEvent, type MatchState, type MPlayer } from '../match/types';
 import { mountTouchControls, isTouchDevice, type TouchControls } from '../input/touch';
@@ -8,6 +8,7 @@ import type { Venue } from '../tour/crews';
 import { artImage } from '../ui/art';
 import { esc } from '../ui/dom';
 import { GuideOverlay } from '../ui/guide';
+import { nomCourt, scoreAffiche, trajetPanier, VOL_MS } from '../ui/panier';
 import type { App } from './app';
 
 export interface RunnerHooks {
@@ -75,9 +76,9 @@ export class MatchRunner {
     const [a, b] = this.state.cfg.teams;
     return `
       <div class="hud__board">
-        <div class="hud__team" style="--c:${a.colors.primary}"><span class="hud__name">${esc(a.name)}</span><span class="hud__score" data-testid="score-0">0</span></div>
+        <div class="hud__team" style="--c:${a.colors.primary}"><span class="hud__name"><span class="hud__nom-long">${esc(a.name)}</span><span class="hud__nom-court">${esc(nomCourt(a.name))}</span></span><span class="hud__score" data-testid="score-0">0</span></div>
         <div class="hud__mid"><span class="hud__target">${this.state.cfg.target} pts</span><span class="hud__clock" data-testid="shot-clock">14</span></div>
-        <div class="hud__team hud__team--r" style="--c:${b.colors.primary}"><span class="hud__score" data-testid="score-1">0</span><span class="hud__name">${esc(b.name)}</span></div>
+        <div class="hud__team hud__team--r" style="--c:${b.colors.primary}"><span class="hud__score" data-testid="score-1">0</span><span class="hud__name"><span class="hud__nom-long">${esc(b.name)}</span><span class="hud__nom-court">${esc(nomCourt(b.name))}</span></span></div>
       </div>
       <div class="hud__banner" data-testid="banner"></div>
       <div class="hud__turbo"><div class="hud__turbo-fill"></div><span>TURBO</span></div>
@@ -183,6 +184,7 @@ export class MatchRunner {
         snd.bounce();
         break;
       case 'score':
+        this.envolerPoints(e.team ?? 0, e.value ?? 1);
         snd.swish();
         snd.cheer(e.value === 2);
         if (mine) this.vibrate(25);
@@ -245,6 +247,52 @@ export class MatchRunner {
     if (this.app.settings.vibration && navigator.vibrate) navigator.vibrate(ms);
   }
 
+  /** Points en vol vers chaque côté du tableau. */
+  private enVol: [number, number] = [0, 0];
+
+  /** Les points s'envolent du cercle jusqu'au score de l'équipe, qui bondit à leur arrivée. */
+  private envolerPoints(team: number, value: number): void {
+    const t = team === 1 ? 1 : 0;
+    const cible = this.hud.querySelector<HTMLElement>(`[data-testid=score-${t}]`);
+    if (!cible || this.auto || this.timeScale > 1 || this.reduced || typeof Element.prototype.animate !== 'function') {
+      if (cible && !this.auto) this.marquer(t);
+      return;
+    }
+    const de = this.renderer.toScreen(COURT.hoop.x, COURT.hoop.y, COURT.rimHeight);
+    const r = cible.getBoundingClientRect();
+    const vers = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const jeton = document.createElement('div');
+    jeton.className = 'panier-vol';
+    jeton.dataset.testid = 'panier-vol';
+    jeton.textContent = `+${value}`;
+    jeton.style.setProperty('--c', this.state.cfg.teams[t].colors.primary);
+    this.hud.appendChild(jeton);
+    this.enVol[t] += value;
+    this.lastHud = '';
+    const images: Keyframe[] = [];
+    for (let i = 0; i <= 10; i++) {
+      const p = trajetPanier(de, vers, i / 10);
+      images.push({ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${p.echelle})`, opacity: i === 10 ? 0.6 : 1 });
+    }
+    const fin = (): void => {
+      jeton.remove();
+      this.enVol[t] = Math.max(0, this.enVol[t] - value);
+      this.lastHud = '';
+      this.marquer(t);
+    };
+    jeton.animate(images, { duration: VOL_MS, easing: 'linear', fill: 'forwards' }).finished.then(fin, fin);
+  }
+
+  /** Le chiffre bondit et le côté de l'équipe s'allume. */
+  private marquer(t: 0 | 1): void {
+    const team = this.hud.querySelectorAll<HTMLElement>('.hud__team')[t];
+    if (!team) return;
+    team.classList.remove('marque');
+    void team.offsetWidth;
+    team.classList.add('marque');
+    this.vibrate(12);
+  }
+
   private lastHud = '';
   private updateHud(): void {
     const s = this.state;
@@ -256,13 +304,14 @@ export class MatchRunner {
     else if (s.phase === 'check') banner = offense ? 'À TOI' : 'DÉFENSE';
     else if (s.suddenDeath) banner = 'PANIER EN OR';
     else if (s.needsClear && offense) banner = 'SORS LA BALLE DERRIÈRE L’ARC';
-    const key = `${s.score[0]}|${s.score[1]}|${Math.ceil(s.shotClock)}|${banner}|${ctrl ? Math.round(ctrl.turbo * 20) : 0}|${this.paused}|${ctrl?.fireT ? 1 : 0}`;
+    const vu = [scoreAffiche(s.score[0], this.enVol[0]), scoreAffiche(s.score[1], this.enVol[1])];
+    const key = `${vu[0]}|${vu[1]}|${Math.ceil(s.shotClock)}|${banner}|${ctrl ? Math.round(ctrl.turbo * 20) : 0}|${this.paused}|${ctrl?.fireT ? 1 : 0}`;
     this.app.sound.crowdIntensity(Math.abs(s.score[0] - s.score[1]) < 3 ? 0.6 : 0.2);
     this.touch?.setMode(offense || human === null);
     if (key === this.lastHud) return;
     this.lastHud = key;
-    this.hud.querySelector('[data-testid=score-0]')!.textContent = String(s.score[0]);
-    this.hud.querySelector('[data-testid=score-1]')!.textContent = String(s.score[1]);
+    this.hud.querySelector('[data-testid=score-0]')!.textContent = String(vu[0]);
+    this.hud.querySelector('[data-testid=score-1]')!.textContent = String(vu[1]);
     const clock = this.hud.querySelector<HTMLElement>('[data-testid=shot-clock]')!;
     clock.textContent = String(Math.max(0, Math.ceil(s.shotClock)));
     clock.classList.toggle('alerte', s.shotClock < 4);

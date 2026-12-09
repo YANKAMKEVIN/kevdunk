@@ -25,6 +25,13 @@ Commandes : ZQSD/flèches, **K/Espace** tir ou contre, **J** passe ou vol, **Maj
 - Le ballon laisse un sillage en tir et en passe, plus vif quand le tireur est en feu.
 - Postures et cinématique inverse à deux os en fonctions pures (`src/render/pose.ts`), testées dans `tests/pose.test.ts`. Les règles du match ne changent pas.
 
+## Le panier compte (1.5)
+
+- Quand un panier tombe, les points (« +1 », « +2 ») s'envolent du cercle jusqu'au tableau, dans la couleur de l'équipe.
+- Le tableau n'avance qu'à leur arrivée : le chiffre bondit et le côté de l'équipe s'allume, avec une petite vibration.
+- Sur téléphone, les noms d'équipe perdent leur article (« Toits brûlants », « Mécanos ») pour ne plus être coupés ; le mot TURBO de la jauge n'est plus rogné.
+- En mouvement réduit ou en accéléré, le score change directement. Courbes testées dans `tests/panier.test.ts`.
+
 ## Appli Android
 
 L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevdunk/releases/latest/download/kevdunk.apk> (l'ouvrir, puis autoriser l'installation).
