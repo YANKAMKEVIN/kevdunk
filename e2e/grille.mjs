@@ -26,7 +26,7 @@ async function startServer() {
   server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
   for (let i = 0; i < 60; i++) {
     try {
-      if (/Toits Brûlants/.test(await (await fetch(BASE)).text())) return;
+      if (/Rooftop Dunk/.test(await (await fetch(BASE)).text())) return;
     } catch {
       /* attente */
     }

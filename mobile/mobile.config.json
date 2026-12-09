@@ -1,8 +1,13 @@
 {
-  "$comment": "Kit mobile : source de l'icône = l'illustration de l'écran titre (public/art/titre.jpg), recadrée sur le dunk au-dessus des toits. appId et nom : capacitor.config.json.",
+  "$comment": "Kit mobile : source de l'icône = le logo choisi pour la vitrine (mobile/icone-vitrine.webp), en pleine icône. appId et nom : capacitor.config.json.",
   "icon": {
-    "background": "public/art/titre.jpg",
-    "backgroundCrop": { "left": 350, "top": 20, "width": 780, "height": 780 },
+    "background": "mobile/icone-vitrine.webp",
+    "backgroundCrop": {
+      "left": 0,
+      "top": 0,
+      "width": 1024,
+      "height": 1024
+    },
     "color": "#14121a"
   }
 }
