@@ -36,7 +36,7 @@ export function showTitle(app: App): void {
       </header>
       <div class="title__logo">
         <div class="title__kicker">Streetball 3 contre 3</div>
-        <h1 class="logo">TOITS<br/><span>BRÛLANTS</span></h1>
+        <h1 class="logo">ROOFTOP<br/><span>DUNK</span></h1>
         <div class="title__tag">Huit toits. Huit crews. Une seule couronne.</div>
       </div>
       <footer class="title__foot">
