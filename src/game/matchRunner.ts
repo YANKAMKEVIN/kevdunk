@@ -187,7 +187,8 @@ export class MatchRunner {
         this.envolerPoints(e.team ?? 0, e.value ?? 1);
         snd.swish();
         snd.cheer(e.value === 2);
-        if (mine) this.vibrate(25);
+        // Un swish (sans toucher l'arceau) se sent : deux petits coups, comme le filet qui claque.
+        if (mine) this.vibrate(this.renderer.dernierPanier === 'swish' ? [18, 40, 28] : 25);
         break;
       case 'dunk':
         snd.dunk();

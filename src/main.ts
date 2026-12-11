@@ -107,6 +107,8 @@ window.__kevdunk = {
     if (contest) contest.auto = on;
   },
   simulateRest: () => runner?.simulateRest(),
+  /** Filet : nature du dernier panier (swish, panier, dunk) et nombre de swishs. */
+  filet: () => (runner ? { dernier: runner.renderer.dernierPanier, swishs: runner.renderer.swishs } : null),
   /** Réalisation du match (cadre, ralenti, public) pour le parcours automatisé. */
   view: () => (runner ? { ...runner.renderer.view, timeScale: runner.renderer.director.timeScale, cheer: runner.renderer.director.cheer } : null),
   moment: (kind: 'dunk' | 'contre' | 'victoire' | 'panier2') => {

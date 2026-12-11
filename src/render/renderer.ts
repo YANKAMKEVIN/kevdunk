@@ -1,4 +1,6 @@
 import { COURT } from '../match/constants';
+import { DUREE, etatFilet, natureDuPanier } from './filet';
+import type { Secousse } from './filet';
 import type { MatchEvent, MatchState, MPlayer } from '../match/types';
 import type { Venue } from '../tour/crews';
 import { TRAINEE_POINTS } from './pose';
@@ -24,7 +26,14 @@ export class Renderer {
   private layerKey = '';
   private dpr = 1;
   private time = 0;
-  private wobble = 0;
+  /** Réaction en cours du filet et de l'arceau, et depuis quand. */
+  private secousse: Secousse = 'aucune';
+  private secousseT = 0;
+  private toucheArceau = false;
+  private dunkEnCours = false;
+  /** Nature du dernier panier et nombre de swishs (pour le parcours automatisé). */
+  dernierPanier: Secousse = 'aucune';
+  swishs = 0;
   private sillage: { x: number; y: number; z: number }[] = [];
   private venue: Venue | null = null;
   private painting: HTMLImageElement | null = null;
@@ -83,7 +92,15 @@ export class Renderer {
     const hy = COURT.hoop.y;
     switch (e.type) {
       case 'score': {
-        this.wobble = 1;
+        const nature = natureDuPanier(this.toucheArceau, this.dunkEnCours);
+        this.secouer(nature);
+        this.dernierPanier = nature;
+        this.toucheArceau = false;
+        this.dunkEnCours = false;
+        if (nature === 'swish') {
+          this.swishs++;
+          this.fx.text(hx, hy + 0.4, COURT.rimHeight + 1.8, 'SWISH !', '#f4e9d8', true);
+        }
         const hoop = project(this.cam, hx, hy, COURT.rimHeight);
         const won = s.score[e.team ?? 0] >= s.cfg.target;
         if (won) this.director.moment('victoire', hoop.x, hoop.y);
@@ -95,6 +112,7 @@ export class Renderer {
         break;
       }
       case 'dunk': {
+        this.dunkEnCours = true;
         if (p) this.fx.text(p.pos.x, p.pos.y, p.def.look.height + 1.2, 'DUNK !', '#ff6b1a', true);
         const hoop = project(this.cam, hx, hy, COURT.rimHeight);
         this.director.moment('dunk', hoop.x, hoop.y + hoop.s * 0.6);
@@ -102,10 +120,17 @@ export class Renderer {
         this.fx.burst(hx, hy, COURT.rimHeight, this.quality === 'basse' ? 18 : 40, ['#ff6b1a', '#ffd166', '#f4e9d8'], 5);
         break;
       }
+      case 'shot':
+        this.toucheArceau = false;
+        this.dunkEnCours = false;
+        break;
       case 'rim':
+        this.toucheArceau = true;
+        this.secouer('arceau');
         this.fx.burst(hx, hy, COURT.rimHeight, 8, ['#ffd166', '#f4e9d8'], 2.5);
         break;
       case 'block':
+        this.dunkEnCours = false;
         if (p) {
           this.fx.text(p.pos.x, p.pos.y, p.def.look.height + 1, 'CONTRE !', '#29d3ff', true);
           this.fx.burst(s.ball.pos.x, s.ball.pos.y, s.ball.z, 16, ['#29d3ff', '#f4e9d8'], 4);
@@ -115,6 +140,7 @@ export class Renderer {
         }
         break;
       case 'steal':
+        this.dunkEnCours = false;
         if (p) this.fx.text(p.pos.x, p.pos.y, p.def.look.height + 0.9, 'INTERCEPTION', '#29d3ff');
         break;
       case 'perfect':
@@ -127,6 +153,7 @@ export class Renderer {
         }
         break;
       case 'turnover':
+        this.dunkEnCours = false;
         this.fx.text(0, 7, 2.5, (e.text ?? 'Perte de balle').toUpperCase(), '#ff2e88', true);
         break;
       case 'over':
@@ -137,10 +164,17 @@ export class Renderer {
     }
   }
 
+  /** Lance une réaction du filet ; un tir raté ne remplace pas un panier en cours. */
+  private secouer(kind: Secousse): void {
+    if (kind === 'arceau' && this.secousse !== 'arceau' && this.secousseT < DUREE[this.secousse]) return;
+    this.secousse = kind;
+    this.secousseT = 0;
+  }
+
   render(s: MatchState, dt: number, only?: readonly number[]): void {
     const shown = only ? s.players.filter((p) => only.includes(p.idx)) : s.players;
     this.time += dt;
-    this.wobble = Math.max(0, this.wobble - dt * 1.4);
+    this.secousseT += dt;
     this.fx.update(dt);
     this.ensureLayer();
     const g = this.ctx;
@@ -167,8 +201,9 @@ export class Renderer {
     drawShadow(g, c, s.ball.pos.x, s.ball.pos.y, s.ball.z, 0.16);
     const items: Drawable[] = [];
     items.push({ y: 0.9, draw: () => drawBackboard(g, c, this.venue?.colors.primary ?? '#ff6b1a') });
-    items.push({ y: COURT.hoop.y - 0.01, draw: () => drawRimBack(g, c) });
-    items.push({ y: COURT.hoop.y + 0.01, draw: () => drawRimFront(g, c, this.wobble, this.time) });
+    const filet = etatFilet(this.secousse, this.secousseT);
+    items.push({ y: COURT.hoop.y - 0.01, draw: () => drawRimBack(g, c, filet, this.time) });
+    items.push({ y: COURT.hoop.y + 0.01, draw: () => drawRimFront(g, c, filet, this.time) });
     const holder = s.ball.state.kind === 'held' ? s.ball.state.holder : -1;
     for (const p of shown) {
       const team = s.cfg.teams[p.team];

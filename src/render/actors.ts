@@ -1,4 +1,6 @@
 import { COURT, TUNING } from '../match/constants';
+import { CORDES, RANGS, etatFilet, maille } from './filet';
+import type { EtatFilet } from './filet';
 import type { MPlayer, TeamColors } from '../match/types';
 import { INK, shade } from './backdrop';
 import { plier, poseOf, trainee } from './pose';
@@ -330,45 +332,67 @@ export function drawBackboard(g: CanvasRenderingContext2D, c: Camera, accent: st
   g.stroke();
 }
 
-function rimEllipse(c: Camera): { x: number; y: number; rx: number; ry: number; s: number } {
-  const ctr = project(c, COURT.hoop.x, COURT.hoop.y, COURT.rimHeight);
-  const near = project(c, COURT.hoop.x, COURT.hoop.y + COURT.rimRadius, COURT.rimHeight);
-  const far = project(c, COURT.hoop.x, COURT.hoop.y - COURT.rimRadius, COURT.rimHeight);
+function rimEllipse(c: Camera, flexion = 0): { x: number; y: number; rx: number; ry: number; s: number } {
+  const z = COURT.rimHeight - flexion;
+  const ctr = project(c, COURT.hoop.x, COURT.hoop.y, z);
+  const near = project(c, COURT.hoop.x, COURT.hoop.y + COURT.rimRadius, z);
+  const far = project(c, COURT.hoop.x, COURT.hoop.y - COURT.rimRadius, z);
   return { x: ctr.x, y: (near.y + far.y) / 2, rx: COURT.rimRadius * ctr.s, ry: Math.max(1.5, (near.y - far.y) / 2), s: ctr.s };
 }
 
-export function drawRimBack(g: CanvasRenderingContext2D, c: Camera): void {
-  const e = rimEllipse(c);
-  g.strokeStyle = '#c2410c';
-  g.lineWidth = Math.max(2, e.s * 0.045);
+/** Filet tressé : mailles en losange, moitié arrière (derrière le ballon) ou avant. */
+const REPOS_FILET: EtatFilet = etatFilet('aucune', 0);
+
+function drawNet(g: CanvasRenderingContext2D, e: ReturnType<typeof rimEllipse>, etat: EtatFilet, temps: number, avant: boolean): void {
+  const netH = 0.5 * e.s;
+  const pt = (r: number, i: number) => {
+    const m = maille(r, ((i % CORDES) + CORDES) % CORDES, etat, temps);
+    const k = r / RANGS;
+    return { x: e.x + m.x * e.rx, y: e.y + m.profondeur * e.ry * (1 - 0.45 * k) + m.y * netH, p: m.profondeur };
+  };
+  g.strokeStyle = avant ? 'rgba(246,244,250,0.92)' : 'rgba(200,198,210,0.6)';
+  g.lineWidth = Math.max(1, e.s * (avant ? 0.016 : 0.012));
+  g.lineCap = 'round';
+  g.beginPath();
+  for (let r = 0; r < RANGS; r++) {
+    for (let i = 0; i < CORDES; i++) {
+      const a = pt(r, i);
+      const voisins = r % 2 ? [i, i + 1] : [i - 1, i];
+      for (const j of voisins) {
+        const b = pt(r + 1, j);
+        if ((a.p + b.p >= 0) !== avant) continue;
+        g.moveTo(a.x, a.y);
+        g.lineTo(b.x, b.y);
+      }
+    }
+  }
+  g.stroke();
+}
+
+export function drawRimBack(g: CanvasRenderingContext2D, c: Camera, etat: EtatFilet = REPOS_FILET, temps = 0): void {
+  const e = rimEllipse(c, etat.flexion);
+  drawNet(g, e, etat, temps, false);
+  g.strokeStyle = '#9a330a';
+  g.lineWidth = Math.max(2.5, e.s * 0.06);
   g.beginPath();
   g.ellipse(e.x, e.y, e.rx, e.ry, 0, Math.PI, Math.PI * 2);
   g.stroke();
 }
 
-/** Arceau avant et filet en chaînes, qui ondule quand la balle passe. */
-export function drawRimFront(g: CanvasRenderingContext2D, c: Camera, wobble: number, time: number): void {
-  const e = rimEllipse(c);
-  const netH = 0.42 * e.s;
-  g.strokeStyle = 'rgba(220,220,230,0.85)';
-  g.lineWidth = Math.max(1, e.s * 0.012);
-  const n = 10;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const sway = Math.sin(time * 18 + i) * wobble * e.rx * 0.25;
-    const x0 = e.x + Math.cos(a) * e.rx;
-    const y0 = e.y + Math.sin(a) * e.ry;
-    const x1 = e.x + Math.cos(a) * e.rx * 0.55 + sway;
-    const y1 = e.y + netH * (1 - wobble * 0.25) + Math.sin(a) * e.ry * 0.5;
-    g.beginPath();
-    g.moveTo(x0, y0);
-    g.lineTo(x1, y1);
-    g.stroke();
-  }
+/** Arceau avant et filet tressé, qui s'étire et claque quand le ballon passe, plie sous un dunk. */
+export function drawRimFront(g: CanvasRenderingContext2D, c: Camera, etat: EtatFilet = REPOS_FILET, temps = 0): void {
+  const e = rimEllipse(c, etat.flexion);
+  drawNet(g, e, etat, temps, true);
   g.strokeStyle = '#ff6b1a';
-  g.lineWidth = Math.max(2, e.s * 0.05);
+  g.lineWidth = Math.max(3, e.s * 0.07);
   g.beginPath();
   g.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, Math.PI);
+  g.stroke();
+  // Reflet sur le métal.
+  g.strokeStyle = 'rgba(255,214,170,0.75)';
+  g.lineWidth = Math.max(1, e.s * 0.02);
+  g.beginPath();
+  g.ellipse(e.x, e.y - e.s * 0.012, e.rx * 0.98, e.ry, 0, Math.PI * 0.15, Math.PI * 0.55);
   g.stroke();
 }
 
