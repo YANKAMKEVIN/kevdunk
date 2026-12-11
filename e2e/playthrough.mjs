@@ -89,6 +89,13 @@ async function playVenue(page, id, label, { manual = false, pause = false } = {}
     await page.evaluate(() => window.__kevdunk.setAuto(true, 1));
     await page.waitForTimeout(1800);
     await shot(page, `${label}_match`);
+    if (label === '10_garage_0') {
+      // Le filet réagit au premier panier : sa nature est reconnue (swish, panier ou dunk).
+      await page.waitForFunction(() => window.__kevdunk.filet()?.dernier !== 'aucune', null, { timeout: 60000 });
+      const f = await page.evaluate(() => window.__kevdunk.filet());
+      if (!['swish', 'panier', 'dunk'].includes(f.dernier)) fail(`filet : nature inconnue ${f.dernier}`);
+      log(`filet : premier panier « ${f.dernier} », ${f.swishs} swish(s)`);
+    }
     await page.evaluate(() => window.__kevdunk.setAuto(true, 30));
   }
   await waitScreen(page, 'result', 180000);

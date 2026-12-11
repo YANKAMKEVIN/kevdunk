@@ -25,6 +25,14 @@ Commandes : ZQSD/flèches, **K/Espace** tir ou contre, **J** passe ou vol, **Maj
 - Le ballon laisse un sillage en tir et en passe, plus vif quand le tireur est en feu.
 - Postures et cinématique inverse à deux os en fonctions pures (`src/render/pose.ts`), testées dans `tests/pose.test.ts`. Les règles du match ne changent pas.
 
+## Le filet chante (1.6)
+
+- **un vrai filet tressé** : douze cordes et quatre rangs de mailles en losange, une moitié derrière le ballon, l'autre devant ;
+- **il réagit** : un panier tire le filet vers le bas en 70 ms, puis il remonte en claquant. Un dunk fait plier l'arceau de 9 cm. Un tir raté le fait vibrer et balance le filet ;
+- **« SWISH ! »** : un panier qui entre sans toucher l'arceau est reconnu, annoncé au-dessus du cercle et marqué par une double vibration.
+
+Courbes testées dans `tests/filet.test.ts` (`src/render/filet.ts`).
+
 ## Le panier compte (1.5)
 
 - Quand un panier tombe, les points (« +1 », « +2 ») s'envolent du cercle jusqu'au tableau, dans la couleur de l'équipe.
